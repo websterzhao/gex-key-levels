@@ -1,6 +1,8 @@
 import argparse
 from datetime import UTC, datetime
 import logging
+import os
+from pathlib import Path
 import sys
 
 from .config import Settings, normalize_symbol
@@ -8,8 +10,27 @@ from .i18n import Translator, error_message
 from .presentation import board_data, clipboard_report
 from .providers import PROVIDER_LABELS, make_provider
 
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
+def load_env_file(path=ENV_FILE):
+    """Load KEY=VALUE lines from a git-ignored .env; real environment variables win."""
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.removeprefix("export ").split("=", 1)
+        key, value = key.strip(), value.strip().strip("\"'")
+        if key and value:
+            os.environ.setdefault(key, value)
+
 
 def main():
+    load_env_file()
     t = Translator()
     parser = argparse.ArgumentParser(description=t("app.title"))
     parser.add_argument("--config", help=t("cli.config"))
