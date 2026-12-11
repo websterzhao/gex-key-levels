@@ -95,7 +95,7 @@ class Viewer:
         self.errors = {}
         self.images = {}
         self.tiles = {}
-        self.active_image = None
+        self.active_chart = None
         self.image_ref = None
         self.resize_job = None
         self.copy_job = None
@@ -499,7 +499,7 @@ class Viewer:
                 item.configure(text="")
             self.chart_front.configure(text=self.t("chart.near"))
             self.chart_full.configure(text=self.t("chart.expiries"))
-            self.active_image = None
+            self.active_chart = None
             self.draw_chart()
             return
         symbol, spot = card["symbol"], card["spot"]
@@ -547,15 +547,9 @@ class Viewer:
         info.extend(self.t(warning) for warning in card["warnings"])
         self.tech.configure(text=" ".join(info))
 
-        key = (card["captured"], whole["captured"] if whole else None, card["provider"])
-        cached = self.images.get(symbol)
-        self.active_image = cached[1] if cached and cached[0] == key else None
-        if self.active_image is None and (front["levels"] or (whole and whole["levels"])):
-            try:
-                self.active_image = board.dashboard_chart(card, self.colors)
-                self.images[symbol] = key, self.active_image
-            except (ValueError, OSError, ImportError, RuntimeError):
-                logging.exception("Dashboard rendering failed")
+        self.active_chart = None
+        if front["levels"] or (whole and whole["levels"]):
+            self.active_chart = symbol, card, (card["captured"], whole["captured"] if whole else None, card["provider"])
         self.draw_chart()
 
     def resize(self, _event):
@@ -567,15 +561,26 @@ class Viewer:
         if self.resize_job is not None:
             self.window.after_cancel(self.resize_job)
             self.resize_job = None
-        if self.active_image is None:
+        image = None
+        if self.active_chart is not None:
+            # Render at the chart area's exact pixel size so the chart fills it at any window size.
+            symbol, card, key = self.active_chart
+            size = (max(160, self.chart.winfo_width() - 4), max(80, self.chart.winfo_height() - 6))
+            cached = self.images.get(symbol)
+            if cached and cached[:2] == (key, size):
+                image = cached[2]
+            else:
+                try:
+                    image = board.dashboard_chart(card, self.colors, dpi=self.window.winfo_fpixels("1i"), size=size)
+                    self.images[symbol] = key, size, image
+                except (ValueError, OSError, ImportError, RuntimeError):
+                    logging.exception("Dashboard rendering failed")
+        if image is None:
             self.image_ref = None
             self.chart.configure(image="", text=self.t("status.wait_chart"))
             return
-        from PIL import Image, ImageTk
-        preview = self.active_image.copy()
-        preview.thumbnail((max(80, self.chart.winfo_width() - 4),
-                           max(80, self.chart.winfo_height() - 6)), Image.Resampling.LANCZOS)
-        self.image_ref = ImageTk.PhotoImage(preview, master=self.window)
+        from PIL import ImageTk
+        self.image_ref = ImageTk.PhotoImage(image, master=self.window)
         self.chart.configure(image=self.image_ref, text="")
 
     def set_status(self, text, color):

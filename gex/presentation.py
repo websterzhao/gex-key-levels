@@ -202,13 +202,15 @@ def label_heights(points, low, high, reference_lines):
             yield point, y
 
 
-def dashboard_chart(card, colors=DARK, dpi=145):
+def dashboard_chart(card, colors=DARK, dpi=145, size=None):
+    """Render both GEX panels. ``size`` is an exact (width, height) in pixels to fill a screen area."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
     from matplotlib.ticker import FuncFormatter, MaxNLocator
     from PIL import Image
 
-    fig = Figure(figsize=(11.2, 4.05), dpi=dpi, facecolor=colors.panel)
+    fig_w, fig_h = size if size else (11.2 * dpi, 4.05 * dpi)
+    fig = Figure(figsize=(fig_w / dpi, fig_h / dpi), dpi=dpi, facecolor=colors.panel)
     FigureCanvasAgg(fig)
     left, right = fig.subplots(1, 2, sharey=True)
     low, high = axis_bounds(card)
@@ -256,7 +258,17 @@ def dashboard_chart(card, colors=DARK, dpi=145):
                             color=colors.up_text if sign > 0 else colors.down_text, fontsize=9, zorder=5,
                             bbox={"facecolor": colors.label_bg, "alpha": .85, "edgecolor": "none", "pad": 1.8},
                             arrowprops={"arrowstyle": "-", "color": colors.muted, "lw": .55, "shrinkA": 0})
-    fig.subplots_adjust(left=.092, right=.987, bottom=.09, top=.975, wspace=.23)
+    if size:
+        # Fixed margins in points, so a large window gives the space to the bars, not to the margins.
+        unit = dpi / 72
+        left_pad, right_pad, bottom_pad, top_pad, gap = (x * unit for x in (74, 10, 26, 7, 76))
+        # Clamp so a briefly tiny area (e.g. while the window is first laid out) still renders.
+        left_edge, right_edge = min(.3, left_pad / fig_w), max(.7, 1 - right_pad / fig_w)
+        panel_width = max(1, (fig_w * (right_edge - left_edge) - gap) / 2)
+        fig.subplots_adjust(left=left_edge, right=right_edge, bottom=min(.35, bottom_pad / fig_h),
+                            top=max(.65, 1 - top_pad / fig_h), wspace=min(1, gap / panel_width))
+    else:
+        fig.subplots_adjust(left=.092, right=.987, bottom=.09, top=.975, wspace=.23)
     memory = BytesIO()
     fig.savefig(memory, format="png", facecolor=colors.panel)
     memory.seek(0)
