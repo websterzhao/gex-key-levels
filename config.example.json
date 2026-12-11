@@ -29,6 +29,16 @@
     "request_interval_seconds": 1.25,
     "cache_seconds": 90
   },
+  "public": {
+    "secret_key": "",
+    "account_id": "",
+    "refresh_seconds": 60,
+    "max_expirations": 8,
+    "use_public_gamma": false,
+    "request_interval_seconds": 0.15,
+    "timeout_seconds": 15,
+    "token_validity_minutes": 60
+  },
   "sentiment": {
     "enabled": true,
     "url": "https://production.dataviz.cnn.io/index/fearandgreed/graphdata",

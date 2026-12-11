@@ -196,5 +196,18 @@
   "update.installed": "Update installed and previous version backed up. Close and reopen the dashboard.",
   "update.manual": "The download was verified. Install it manually from the opened folder.",
   "update.failed": "Download or verification failed. You can retry from the release page.",
-  "update.rollback": "The update did not complete. The backup is at {folder}."
+  "update.rollback": "The update did not complete. The backup is at {folder}.",
+  "provider.public": "Public.com (real-time)",
+  "quote.public": "Public.com real-time quote",
+  "chart.model_public": "Public.com real-time chain · Local Black–Scholes estimates",
+  "error.public_key": "Public.com needs an API secret key. Set PUBLIC_API_SECRET_KEY or public.secret_key in your config.",
+  "error.public_auth": "Public.com rejected the API key. Check the key and its market data permission.",
+  "error.public_account": "Public.com returned no brokerage account for this API key.",
+  "error.public_rate": "Public.com is rate limiting requests. Try again in a minute.",
+  "error.public_unavailable": "Public.com did not respond. Try again later.",
+  "error.public_chain": "Public.com did not return an option chain for this symbol.",
+  "error.public_price": "Public.com did not return a usable underlying price.",
+  "error.public_future": "Public.com found no valid upcoming expirations.",
+  "error.public_fields": "Public.com returned no usable combination of gamma or IV and open interest.",
+  "warning.public_expiry": "Public.com chains from {date} onward did not finish loading."
 }

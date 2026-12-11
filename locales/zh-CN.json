@@ -196,5 +196,18 @@
   "update.installed": "更新已安装，上一版已备份。请关闭并重新启动看板。",
   "update.manual": "下载已验证。当前安装目录无法自动替换，请从打开的目录手动安装。",
   "update.failed": "下载或校验未完成，可从发布页重新下载。",
-  "update.rollback": "更新未完成，备份保留在 {folder}。"
+  "update.rollback": "更新未完成，备份保留在 {folder}。",
+  "provider.public": "Public.com（实时）",
+  "quote.public": "Public.com 实时报价",
+  "chart.model_public": "Public.com 实时期权链 · 本地 Black–Scholes 估算",
+  "error.public_key": "Public.com 需要 API 密钥。请设置 PUBLIC_API_SECRET_KEY 或配置中的 public.secret_key。",
+  "error.public_auth": "Public.com 拒绝了该 API 密钥。请检查密钥及其行情权限。",
+  "error.public_account": "Public.com 未返回该 API 密钥对应的券商账户。",
+  "error.public_rate": "Public.com 正在限流。请一分钟后重试。",
+  "error.public_unavailable": "Public.com 未响应。请稍后重试。",
+  "error.public_chain": "Public.com 未返回该标的的期权链。",
+  "error.public_price": "Public.com 未返回可用的标的价格。",
+  "error.public_future": "Public.com 未找到有效的后续到期日。",
+  "error.public_fields": "Public.com 未返回可用的 Gamma 或隐含波动率与未平仓量组合。",
+  "warning.public_expiry": "Public.com 自 {date} 起的期权链未加载完成。"
 }

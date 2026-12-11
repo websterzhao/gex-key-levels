@@ -196,5 +196,18 @@
   "update.installed": "업데이트를 설치하고 이전 버전을 백업했습니다. 대시보드를 닫고 다시 여세요.",
   "update.manual": "다운로드를 검증했습니다. 열린 폴더에서 수동으로 설치하세요.",
   "update.failed": "다운로드 또는 검증에 실패했습니다. 릴리스 페이지에서 다시 시도할 수 있습니다.",
-  "update.rollback": "업데이트를 완료하지 못했습니다. 백업 위치는 {folder}입니다."
+  "update.rollback": "업데이트를 완료하지 못했습니다. 백업 위치는 {folder}입니다.",
+  "provider.public": "Public.com (실시간)",
+  "quote.public": "Public.com 실시간 시세",
+  "chart.model_public": "Public.com 실시간 체인 · 로컬 Black–Scholes 추정",
+  "error.public_key": "Public.com API 비밀 키가 필요합니다. PUBLIC_API_SECRET_KEY 또는 설정의 public.secret_key를 지정하세요.",
+  "error.public_auth": "Public.com이 API 키를 거부했습니다. 키와 시세 권한을 확인하세요.",
+  "error.public_account": "Public.com이 이 API 키의 증권 계좌를 반환하지 않았습니다.",
+  "error.public_rate": "Public.com이 요청을 제한하고 있습니다. 1분 후 다시 시도하세요.",
+  "error.public_unavailable": "Public.com이 응답하지 않았습니다. 나중에 다시 시도하세요.",
+  "error.public_chain": "Public.com이 이 종목의 옵션 체인을 반환하지 않았습니다.",
+  "error.public_price": "Public.com이 사용 가능한 기초자산 가격을 반환하지 않았습니다.",
+  "error.public_future": "Public.com에서 유효한 향후 만기일을 찾지 못했습니다.",
+  "error.public_fields": "Public.com이 사용 가능한 감마 또는 IV와 미결제약정 조합을 반환하지 않았습니다.",
+  "warning.public_expiry": "Public.com의 {date} 이후 체인이 모두 로드되지 않았습니다."
 }

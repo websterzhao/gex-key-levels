@@ -196,5 +196,18 @@
   "update.installed": "Actualización instalada y copia de la versión anterior guardada. Cierra y vuelve a abrir el panel.",
   "update.manual": "La descarga se verificó. Instala el paquete manualmente desde la carpeta abierta.",
   "update.failed": "Falló la descarga o la verificación. Puedes reintentar desde la página de la versión.",
-  "update.rollback": "La actualización no se completó. La copia de seguridad está en {folder}."
+  "update.rollback": "La actualización no se completó. La copia de seguridad está en {folder}.",
+  "provider.public": "Public.com (tiempo real)",
+  "quote.public": "Cotización en tiempo real de Public.com",
+  "chart.model_public": "Cadena en tiempo real de Public.com · Estimaciones locales Black–Scholes",
+  "error.public_key": "Public.com necesita una clave secreta de API. Define PUBLIC_API_SECRET_KEY o public.secret_key en la configuración.",
+  "error.public_auth": "Public.com rechazó la clave de API. Revisa la clave y su permiso de datos de mercado.",
+  "error.public_account": "Public.com no devolvió ninguna cuenta de corretaje para esta clave de API.",
+  "error.public_rate": "Public.com está limitando las solicitudes. Inténtalo de nuevo en un minuto.",
+  "error.public_unavailable": "Public.com no respondió. Inténtalo más tarde.",
+  "error.public_chain": "Public.com no devolvió una cadena de opciones para este símbolo.",
+  "error.public_price": "Public.com no devolvió un precio subyacente utilizable.",
+  "error.public_future": "Public.com no encontró vencimientos próximos válidos.",
+  "error.public_fields": "Public.com no devolvió ninguna combinación utilizable de gamma o IV e interés abierto.",
+  "warning.public_expiry": "Las cadenas de Public.com desde el {date} no terminaron de cargarse."
 }

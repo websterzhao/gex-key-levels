@@ -196,5 +196,18 @@
   "update.installed": "更新をインストールし、旧版をバックアップしました。ダッシュボードを再起動してください。",
   "update.manual": "ダウンロードの検証が完了しました。開いたフォルダーから手動でインストールしてください。",
   "update.failed": "ダウンロードまたは検証に失敗しました。リリースページから再試行できます。",
-  "update.rollback": "更新は完了しませんでした。バックアップ先は {folder} です。"
+  "update.rollback": "更新は完了しませんでした。バックアップ先は {folder} です。",
+  "provider.public": "Public.com（リアルタイム）",
+  "quote.public": "Public.com リアルタイム気配",
+  "chart.model_public": "Public.com リアルタイムチェーン · ローカル Black–Scholes 推定",
+  "error.public_key": "Public.com には API シークレットキーが必要です。PUBLIC_API_SECRET_KEY または設定の public.secret_key を設定してください。",
+  "error.public_auth": "Public.com が API キーを拒否しました。キーとマーケットデータ権限を確認してください。",
+  "error.public_account": "Public.com はこの API キーの証券口座を返しませんでした。",
+  "error.public_rate": "Public.com がリクエストを制限しています。1 分後に再試行してください。",
+  "error.public_unavailable": "Public.com から応答がありません。後で再試行してください。",
+  "error.public_chain": "Public.com はこの銘柄のオプションチェーンを返しませんでした。",
+  "error.public_price": "Public.com は有効な原資産価格を返しませんでした。",
+  "error.public_future": "Public.com で有効な今後の満期日が見つかりません。",
+  "error.public_fields": "Public.com から利用可能なガンマまたは IV と建玉の組み合わせが返されませんでした。",
+  "warning.public_expiry": "Public.com の {date} 以降のチェーンは読み込みが完了しませんでした。"
 }

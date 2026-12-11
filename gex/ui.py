@@ -136,7 +136,7 @@ class Viewer:
         self.tick()
         if self.provider != "demo":
             window.after_idle(self.updates.start_check)
-        self.auto_job = window.after(int(self.config["refresh_seconds"] * 1000), self.auto_poll)
+        self.auto_job = window.after(int(self.settings.refresh_seconds(self.provider) * 1000), self.auto_poll)
 
     def label(self, parent, text="", size=10, fg=None, bg=None, bold=False, **options):
         return tk.Label(parent, text=text, bg=bg or self.colors.panel, fg=fg or self.colors.text, anchor="w",
@@ -541,7 +541,8 @@ class Viewer:
         coverage = self.t("chart.left", valid=f"{front['valid']:,}", expected=f"{front['expected']:,}")
         if whole:
             coverage += " · " + self.t("chart.right", valid=f"{whole['valid']:,}", expected=f"{whole['expected']:,}")
-        source = self.t("chart.model") if card["provider"] == "yahoo" and has_levels else self.t(card["source"])
+        model = {"yahoo": "chart.model", "public": "chart.model_public"}.get(card["provider"])
+        source = self.t(model) if model and has_levels else self.t(card["source"])
         info = [source, self.t("chart.legend"), self.t("chart.units"), self.t("chart.coverage", coverage=coverage)]
         info.extend(self.t(warning) for warning in card["warnings"])
         self.tech.configure(text=" ".join(info))
@@ -644,6 +645,9 @@ class Viewer:
         self.paint_tiles()
         self.paint_panel()
         self.request()
+        if self.auto_job is not None:
+            self.window.after_cancel(self.auto_job)
+        self.auto_job = self.window.after(int(self.settings.refresh_seconds(provider) * 1000), self.auto_poll)
 
     def enable_yahoo(self):
         if self.confirm(self.t("ui.enable_yahoo"), self.t("ui.enable_yahoo_question")):
@@ -704,7 +708,7 @@ class Viewer:
     def auto_poll(self):
         if self.config["auto_refresh"] and self.generation is None and self.config["watchlist"]:
             self.request()
-        self.auto_job = self.window.after(int(self.config["refresh_seconds"] * 1000), self.auto_poll)
+        self.auto_job = self.window.after(int(self.settings.refresh_seconds(self.provider) * 1000), self.auto_poll)
 
     def export_board(self):
         card = self.cards.get(self.selected)

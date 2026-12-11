@@ -29,6 +29,12 @@
 
 默认标的为 SPY、QQQ、SPX、NDX、SMH、MU、NVDA。输入代码后按回车或点击「+ 添加」。点击卡片的「×」移除标的，至少保留一只。配置保存在 `~/.gex_key_levels/config.json`。顶部「导出图片」保存当前主题、选中标的两张图和看板摘要。
 
+## Public.com 实时期权链（可选）
+
+在 Public.com 的 API 设置页生成密钥（见 [快速入门](https://public.com/api/docs/quickstart)），然后设置环境变量 `PUBLIC_API_SECRET_KEY`，或写入 `~/.gex_key_levels/config.json` 的 `"public": {"secret_key": "..."}`。密钥只保存在本机，不要提交到仓库。在数据源下拉框选择「Public.com（实时）」，或运行 `python -m gex --provider public`。
+
+Public.com 模式默认每 60 秒刷新一次（`public.refresh_seconds`），报价和隐含波动率为实时数据。Gamma 默认仍用本地 Black-Scholes 由隐含波动率计算，与 Yahoo 模式一致。设 `use_public_gamma` 为 `true` 可改用 Public.com 返回的 Gamma。未平仓量来自 OCC，每个交易日只更新一次，与数据源无关。API 限额为每账户每秒 10 次请求，默认看板每分钟约用 20 到 30 次。多个券商账户时可用 `account_id` 或 `PUBLIC_API_ACCOUNT_ID` 指定账户。
+
 ## 数据口径
 
 Yahoo Finance 的期权链提供隐含波动率和未平仓量。缺少 Gamma 时，程序用 Black-Scholes 模型估算。每个行权价的净敞口按看涨减看跌、合约乘数和标的价格平方计算，单位为标的变动 1% 对应的百万美元。右图加载范围受配置和服务可用性影响。
@@ -75,6 +81,12 @@ Python 3.11 or later with Tcl/Tk is required. On Windows, double-click `start.ba
 | Left / right panel | 0DTE or nearest available expiry / aggregate of loaded expiries |
 
 The default watchlist is SPY, QQQ, SPX, NDX, SMH, MU, and NVDA. Type a ticker and press Enter or select **+ Add**. Select **×** to remove a ticker while keeping at least one. Preferences live in `~/.gex_key_levels/config.json`. **Export PNG** saves the selected symbol, current theme, charts, and dashboard context.
+
+### Public.com real-time chains (optional)
+
+Generate a secret key on Public.com's API settings page (see the [quickstart](https://public.com/api/docs/quickstart)), then set the `PUBLIC_API_SECRET_KEY` environment variable or add `"public": {"secret_key": "..."}` to `~/.gex_key_levels/config.json`. The key stays on your machine; never commit it. Choose **Public.com (real-time)** in the source menu or run `python -m gex --provider public`.
+
+In Public.com mode the dashboard refreshes every 60 seconds by default (`public.refresh_seconds`). Quotes and implied volatility are real-time. Gamma is still computed locally with Black–Scholes from IV, exactly as in Yahoo mode; set `use_public_gamma` to `true` to use Public.com's own gamma instead. Open interest comes from the OCC and updates once per trading day whatever the source. The API allows 10 requests per second per account, and the default watchlist uses roughly 20 to 30 requests per minute. With several brokerage accounts, pick one with `account_id` or `PUBLIC_API_ACCOUNT_ID`.
 
 ### Data and methodology
 
