@@ -227,7 +227,12 @@ def dashboard_chart(card, colors=DARK, dpi=145, size=None):
         ax.grid(axis="x", color=colors.grid, alpha=.9, linewidth=.75, zorder=0)
         for spine in ax.spines.values():
             spine.set_visible(False)
-        ax.axhline(spot, color=colors.blue, linestyle="--", linewidth=1.0, zorder=4)
+        ax.axhline(spot, color=colors.blue, linestyle="--", linewidth=1.3, zorder=4)
+        # Price tag on the axis edge, so the current price stays readable next to its line.
+        ax.annotate(display_price(spot), (0, spot), xycoords=("axes fraction", "data"), xytext=(-4, 0),
+                    textcoords="offset points", ha="right", va="center", color=colors.panel, fontsize=8,
+                    fontweight="bold", zorder=6, annotation_clip=False,
+                    bbox={"boxstyle": "rarrow,pad=0.25", "facecolor": colors.blue, "edgecolor": "none"})
         if not panel or not panel["levels"]:
             ax.set_xticks([])
             ax.set_axisbelow(True)
