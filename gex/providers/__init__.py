@@ -1,11 +1,14 @@
 from .base import OptionChainProvider, ProviderError, ProviderUnavailable
 from .demo import DemoProvider
+from .public import PublicProvider
 from .yahoo import YahooProvider
 
-PROVIDER_LABELS = {"yahoo": "provider.yahoo", "demo": "provider.demo"}
+PROVIDER_LABELS = {"yahoo": "provider.yahoo", "public": "provider.public", "demo": "provider.demo"}
 # Optional adapters can register a constructor with identical settings and snapshot semantics.
 PROVIDER_FACTORIES = {
     "yahoo": lambda settings: YahooProvider(settings["yahoo"], settings["analysis"], cache_dir=settings.get("_runtime_data_dir")),
+    "public": lambda settings: PublicProvider(settings["public"], settings["analysis"],
+                                              cache_dir=settings.get("_runtime_data_dir")),
     "demo": lambda settings: DemoProvider(),
 }
 EXTENSION_SLOTS = ("tradier", "polygon")

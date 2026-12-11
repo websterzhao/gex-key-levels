@@ -89,6 +89,27 @@ class QuoteWorker:
             if source:
                 source.close()
 
+    @staticmethod
+    def stale_totals(request, symbols, by_symbol, per_refresh=2):
+        """Symbols whose all-expiry picture is missing or old; a couple are reloaded each refresh.
+
+        The alert monitor reads its bias from all expiries, so every watchlist symbol gets them
+        regularly, not only the selected one, while each refresh stays close to its usual length.
+        """
+        alerts = request.settings.get("alerts") or {}
+        if not alerts.get("enabled"):
+            return set()
+        limit = alerts["total_refresh_minutes"] * 60
+        now = datetime.now(UTC)
+        ages = {}
+        for ticker in symbols:
+            card = by_symbol.get((request.provider, ticker))
+            whole = card and card.get("all")
+            age = (now - datetime.fromisoformat(whole["captured"])).total_seconds() if whole else float("inf")
+            if age >= limit:
+                ages[ticker] = age
+        return set(sorted(ages, key=ages.get, reverse=True)[:per_refresh])
+
     def refresh(self, request, source, by_symbol):
         analysis = request.settings["analysis"]
         if not request.symbols:
@@ -99,12 +120,14 @@ class QuoteWorker:
         order = (chosen, *(ticker for ticker in request.symbols if ticker != chosen))
         failed = {}
         selected_source = source
-        for ticker, coverage in (*[(symbol, "near") for symbol in order], (chosen, "all")):
+        full = self.stale_totals(request, order[1:], by_symbol)
+        plan = [(symbol, "all" if symbol in full else "near") for symbol in order]
+        for index, (ticker, coverage) in enumerate((*plan, (chosen, "all"))):
             if not self.current(request):
                 return
-            if coverage == "all" and ticker in failed:
+            if index == len(plan) and ticker in failed:
                 continue
-            if coverage == "near":
+            if index < len(plan):
                 self.emit(request, "loading", message("status.fetching", ticker=ticker))
             try:
                 snapshot = selected_source.snapshot(ticker, datetime.now(UTC), coverage)
