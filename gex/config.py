@@ -75,7 +75,16 @@ class Settings:
                  (values["public"], "timeout_seconds", 1, 60),
                  (values["public"], "token_validity_minutes", 5, 1440),
                  (values["sentiment"], "timeout_seconds", .1, 30),
-                 (values["sentiment"], "refresh_minutes", 10, 15)]
+                 (values["sentiment"], "refresh_minutes", 10, 15),
+                 (values["alerts"], "buffer_pct", 0, 5),
+                 (values["alerts"], "min_wall_share", 0, 1),
+                 (values["alerts"], "bias_threshold", 0, 1),
+                 (values["alerts"], "put_call_up", 0, 10),
+                 (values["alerts"], "put_call_down", 0, 10),
+                 (values["alerts"], "min_flip_share", 0, 1),
+                 (values["alerts"], "total_refresh_minutes", 1, 240),
+                 (values["alerts"], "cooldown_minutes", 0, 1440),
+                 (values["alerts"], "popup_seconds", 3, 600)]
         for group, key, low, high in rules:
             number = group.get(key)
             if isinstance(number, bool) or not isinstance(number, (int, float)) or not low <= number <= high:
@@ -88,7 +97,9 @@ class Settings:
             if not isinstance(values["public"][key], str):
                 raise LocalizedError("error.config_group", key="public")
         for group, key in [(values, "auto_refresh"), (values["yahoo"], "allow_network"),
-                           (values["public"], "use_public_gamma"), (values["sentiment"], "enabled")]:
+                           (values["public"], "use_public_gamma"), (values["sentiment"], "enabled"),
+                           (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
+                           (values["alerts"], "counter_bias")]:
             if not isinstance(group[key], bool):
                 raise LocalizedError("error.config_bool", key=key)
 

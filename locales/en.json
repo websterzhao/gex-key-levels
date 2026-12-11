@@ -209,5 +209,20 @@
   "error.public_price": "Public.com did not return a usable underlying price.",
   "error.public_future": "Public.com found no valid upcoming expirations.",
   "error.public_fields": "Public.com returned no usable combination of gamma or IV and open interest.",
-  "warning.public_expiry": "Public.com chains from {date} onward did not finish loading."
+  "warning.public_expiry": "Public.com chains from {date} onward did not finish loading.",
+  "ui.alerts": "Alerts",
+  "ui.alerts_count": "Alerts ({count})",
+  "alert.log_title": "GEX alerts",
+  "alert.empty": "No alerts yet. After each refresh the monitor checks every symbol and alerts only when price crosses a key GEX level.",
+  "alert.note": "Estimates from options positioning, not trading advice.",
+  "alert.up": "▲ Up signal",
+  "alert.down": "▼ Down signal",
+  "alert.open": "Click to open {symbol}",
+  "alert.flip_down": "Fell below the gamma flip {level} into negative gamma. Dealer hedging tends to speed up drops.",
+  "alert.flip_up": "Climbed back above the gamma flip {level} into positive gamma. Dealer hedging tends to support dips.",
+  "alert.put_break": "Broke below {level}, the biggest negative-gamma strike nearby, while in negative gamma. The drop may accelerate.",
+  "alert.call_break": "Broke above {level}, the biggest positive-gamma strike nearby. With that ceiling cleared, the move up may extend.",
+  "alert.bias_up": "Bias up: call-heavy gamma or open interest.",
+  "alert.bias_down": "Bias down: put-heavy gamma or open interest.",
+  "alert.bias_neutral": "No clear bias."
 }

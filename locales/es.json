@@ -209,5 +209,20 @@
   "error.public_price": "Public.com no devolvió un precio subyacente utilizable.",
   "error.public_future": "Public.com no encontró vencimientos próximos válidos.",
   "error.public_fields": "Public.com no devolvió ninguna combinación utilizable de gamma o IV e interés abierto.",
-  "warning.public_expiry": "Las cadenas de Public.com desde el {date} no terminaron de cargarse."
+  "warning.public_expiry": "Las cadenas de Public.com desde el {date} no terminaron de cargarse.",
+  "ui.alerts": "Alertas",
+  "ui.alerts_count": "Alertas ({count})",
+  "alert.log_title": "Alertas GEX",
+  "alert.empty": "Aún no hay alertas. Tras cada actualización, el monitor revisa todos los símbolos y solo avisa cuando el precio cruza un nivel GEX clave.",
+  "alert.note": "Estimaciones a partir del posicionamiento en opciones, no asesoramiento de inversión.",
+  "alert.up": "▲ Señal alcista",
+  "alert.down": "▼ Señal bajista",
+  "alert.open": "Haz clic para abrir {symbol}",
+  "alert.flip_down": "Cayó por debajo del gamma flip {level} hacia gamma negativa. La cobertura de los dealers suele acelerar las caídas.",
+  "alert.flip_up": "Recuperó el gamma flip {level} y volvió a gamma positiva. La cobertura de los dealers suele sostener los retrocesos.",
+  "alert.put_break": "Perdió {level}, el mayor strike de gamma negativa cercano, estando en gamma negativa. La caída puede acelerarse.",
+  "alert.call_break": "Superó {level}, el mayor strike de gamma positiva cercano. Sin ese techo, la subida puede extenderse.",
+  "alert.bias_up": "Sesgo alcista: predominan las calls en gamma o interés abierto.",
+  "alert.bias_down": "Sesgo bajista: predominan las puts en gamma o interés abierto.",
+  "alert.bias_neutral": "Sin sesgo claro."
 }

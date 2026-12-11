@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from queue import Empty
 from tkinter import TclError, filedialog, font as tkfont, ttk
 from zoneinfo import ZoneInfo
@@ -15,6 +15,7 @@ from .config import normalize_symbol
 from .crowding_view import CrowdingPanel
 from .export import save_board
 from .i18n import LOCALES, Translator, error_message
+from .monitor import Monitor
 from .providers import PROVIDER_LABELS
 from .sentiment import INDICATORS, SentimentFeed
 from .update_view import UpdatePanel
@@ -118,6 +119,12 @@ class Viewer:
         if not self.sentiment_feed:
             self.sentiment_state = "cnn.disabled"
         self.worker = QuoteWorker()
+        self.monitor = Monitor(self.config["alerts"])
+        self.alerts = []
+        self.unseen_alerts = 0
+        self.refreshed = set()
+        self.alert_popup = None
+        self.toasts = []
 
         window.title(f"{self.t('app.title')} v{__version__}")
         window.configure(bg=self.colors.ground)
@@ -182,6 +189,9 @@ class Viewer:
         self.export_button = self.button(top, self.t("ui.export"), self.export_board)
         self.export_button.pack(side="right", padx=(0, 4))
         self.updates.build(top)
+        self.alerts_button = self.button(commands, self.alerts_caption(), self.open_alerts)
+        self.alerts_button.pack(side="left")
+        tooltip(self.alerts_button, self.t("alert.empty"), self.font, self.colors)
         self.refresh_button = self.button(commands, self.t("ui.refresh"), self.refresh, True)
         self.refresh_button.pack(side="right")
         self.copy_button = self.button(commands, self.t("ui.copy"), self.copy_report)
@@ -443,6 +453,7 @@ class Viewer:
         self.cards.pop(ticker, None)
         self.errors.pop(ticker, None)
         self.images.pop(ticker, None)
+        self.monitor.forget(ticker)
         if self.selected == ticker:
             self.selected = next(iter(self.config["watchlist"]), None)
         self.config["selected_symbol"] = self.selected
@@ -633,6 +644,9 @@ class Viewer:
             self.sentiment_popup.configure(bg=self.colors.panel)
             self.sentiment_body.configure(bg=self.colors.panel)
             self.draw_sentiment_detail()
+        if self.alert_popup and self.alert_popup.winfo_exists():
+            self.alert_popup.destroy()
+            self.open_alerts()
         self.persist()
 
     def change_source(self, _event=None):
@@ -646,6 +660,8 @@ class Viewer:
         self.cards.clear()
         self.errors.clear()
         self.images.clear()
+        self.monitor.reset()
+        self.refreshed.clear()
         self.persist()
         self.paint_tiles()
         self.paint_panel()
@@ -762,6 +778,109 @@ class Viewer:
         self.copy_job = None
         self.copy_button.configure(text=self.t("ui.copy"))
 
+    def alerts_caption(self):
+        return self.t("ui.alerts_count", count=self.unseen_alerts) if self.unseen_alerts else self.t("ui.alerts")
+
+    def alert_words(self, alert):
+        title = self.t(f"alert.{alert.direction}")
+        reason = self.t(f"alert.{alert.rule}", level=board.display_level(alert.level))
+        reason += " " + self.t(f"alert.bias_{alert.bias}")
+        stamp = alert.at.astimezone(self.zone)
+        return f"{stamp:%m-%d %H:%M}  {alert.symbol} {board.display_price(alert.spot)} · {title}", reason
+
+    def run_monitor(self):
+        """Check every symbol refreshed in the finished cycle; alert only on fresh signals."""
+        symbols, self.refreshed = self.refreshed, set()
+        now = datetime.now(UTC)
+        fresh = [alert for symbol in symbols for alert in self.monitor.check(self.cards.get(symbol), now)]
+        if not fresh:
+            return
+        self.alerts[:0] = fresh
+        del self.alerts[200:]
+        self.unseen_alerts += len(fresh)
+        self.alerts_button.configure(text=self.alerts_caption())
+        try:
+            self.settings.data_dir.mkdir(parents=True, exist_ok=True)
+            with open(self.settings.data_dir / "alerts.log", "a", encoding="utf-8") as log:
+                log.writelines(" · ".join(self.alert_words(alert)) + "\n" for alert in fresh)
+        except OSError:
+            logging.exception("Could not write the alert log")
+        if self.alert_popup and self.alert_popup.winfo_exists():
+            self.fill_alerts()
+        options = self.config["alerts"]
+        if options["sound"]:
+            self.window.bell()
+        if options["popup"]:
+            for alert in fresh:
+                self.show_toast(alert)
+
+    def show_toast(self, alert):
+        self.toasts = [toast for toast in self.toasts if toast.winfo_exists()]
+        tone = self.colors.up_text if alert.direction == "up" else self.colors.down_text
+        toast = tk.Toplevel(self.window, bg=tone)
+        toast.overrideredirect(True)
+        toast.attributes("-topmost", True)
+        body = tk.Frame(toast, bg=self.colors.panel, cursor="hand2")
+        body.pack(fill="both", expand=True, padx=(4, 1), pady=1)
+        header, reason = self.alert_words(alert)
+        parts = [self.label(body, header.split("  ", 1)[1], 11, fg=tone, bold=True),
+                 self.label(body, reason, 10, justify="left", wraplength=330),
+                 self.label(body, self.t("alert.open", symbol=alert.symbol), 8, fg=self.colors.muted)]
+        for part, pad in zip(parts, ((9, 2), (0, 3), (0, 8))):
+            part.pack(fill="x", padx=11, pady=pad)
+
+        def close(_event=None):
+            if toast.winfo_exists():
+                toast.destroy()
+
+        def open_symbol(_event=None):
+            close()
+            self.window.deiconify()
+            self.window.lift()
+            if alert.symbol in self.tiles:
+                self.select(alert.symbol)
+
+        for widget in (body, *parts):
+            widget.bind("<Button-1>", open_symbol)
+        toast.update_idletasks()
+        width, height = max(360, toast.winfo_reqwidth()), toast.winfo_reqheight()
+        bottom = self.window.winfo_screenheight() - 64 - sum(t.winfo_height() + 8 for t in self.toasts)
+        toast.geometry(f"{width}x{height}+{self.window.winfo_screenwidth() - width - 18}+{max(0, bottom - height)}")
+        self.toasts.append(toast)
+        toast.after(int(self.config["alerts"]["popup_seconds"] * 1000), close)
+
+    def open_alerts(self):
+        self.unseen_alerts = 0
+        self.alerts_button.configure(text=self.alerts_caption())
+        if self.alert_popup and self.alert_popup.winfo_exists():
+            self.alert_popup.lift()
+            return
+        popup = self.alert_popup = tk.Toplevel(self.window, bg=self.colors.panel)
+        popup.title(self.t("alert.log_title"))
+        popup.transient(self.window)
+        popup.geometry("620x440")
+        self.label(popup, self.t("alert.note"), 9, fg=self.colors.muted).pack(side="bottom", fill="x", padx=14, pady=(4, 10))
+        self.alert_list = tk.Text(popup, bg=self.colors.panel, fg=self.colors.text, relief="flat", wrap="word",
+                                  font=(self.font, 10), padx=14, pady=10, highlightthickness=0, cursor="arrow")
+        self.alert_list.pack(fill="both", expand=True)
+        self.alert_list.tag_configure("up", foreground=self.colors.up_text, font=(self.font, 10, "bold"))
+        self.alert_list.tag_configure("down", foreground=self.colors.down_text, font=(self.font, 10, "bold"))
+        self.alert_list.tag_configure("muted", foreground=self.colors.muted)
+        popup.bind("<Escape>", lambda _event: popup.destroy())
+        self.fill_alerts()
+
+    def fill_alerts(self):
+        view = self.alert_list
+        view.configure(state="normal")
+        view.delete("1.0", "end")
+        if not self.alerts:
+            view.insert("end", self.t("alert.empty"), "muted")
+        for alert in self.alerts:
+            header, reason = self.alert_words(alert)
+            view.insert("end", header + "\n", alert.direction)
+            view.insert("end", reason + "\n\n")
+        view.configure(state="disabled")
+
     def tick(self):
         refresh_tiles, refresh_panel = False, False
         while True:
@@ -775,6 +894,7 @@ class Viewer:
                 symbol = payload["symbol"]
                 if symbol in self.tiles:
                     self.cards[symbol] = payload
+                    self.refreshed.add(symbol)
                     self.errors.pop(symbol, None)
                     refresh_tiles = True
                     refresh_panel |= symbol == self.selected
@@ -785,6 +905,10 @@ class Viewer:
                 refresh_panel |= symbol == self.selected
             elif event == "done":
                 self.generation = None
+                try:
+                    self.run_monitor()
+                except (TclError, KeyError, TypeError, ValueError):
+                    logging.exception("Watchlist monitor failed")  # never stop the refresh loop
             elif event == "ready":
                 if self.selected in self.errors:
                     self.set_status(self.errors[self.selected], self.colors.down_text)

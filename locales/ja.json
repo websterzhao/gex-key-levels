@@ -209,5 +209,20 @@
   "error.public_price": "Public.com は有効な原資産価格を返しませんでした。",
   "error.public_future": "Public.com で有効な今後の満期日が見つかりません。",
   "error.public_fields": "Public.com から利用可能なガンマまたは IV と建玉の組み合わせが返されませんでした。",
-  "warning.public_expiry": "Public.com の {date} 以降のチェーンは読み込みが完了しませんでした。"
+  "warning.public_expiry": "Public.com の {date} 以降のチェーンは読み込みが完了しませんでした。",
+  "ui.alerts": "アラート",
+  "ui.alerts_count": "アラート ({count})",
+  "alert.log_title": "GEX アラート",
+  "alert.empty": "アラートはまだありません。更新のたびに全銘柄を確認し、価格が重要な GEX 水準を越えたときだけ通知します。",
+  "alert.note": "オプション建玉からの推定であり、投資助言ではありません。",
+  "alert.up": "▲ 上昇シグナル",
+  "alert.down": "▼ 下落シグナル",
+  "alert.open": "クリックで {symbol} を表示",
+  "alert.flip_down": "ガンマフリップ {level} を下抜け、負のガンマ圏に入りました。ディーラーのヘッジが下落を加速させやすい局面です。",
+  "alert.flip_up": "ガンマフリップ {level} を上抜け、正のガンマ圏に戻りました。ディーラーのヘッジが押し目を支えやすい局面です。",
+  "alert.put_break": "負のガンマ圏で、近くで最大の負ガンマ権利行使価格 {level} を下抜けました。下落が加速する可能性があります。",
+  "alert.call_break": "近くで最大の正ガンマ権利行使価格 {level} を上抜けました。上値の壁を越えたため、上昇が続く可能性があります。",
+  "alert.bias_up": "上方バイアス：ガンマまたは建玉がコール優勢。",
+  "alert.bias_down": "下方バイアス：ガンマまたは建玉がプット優勢。",
+  "alert.bias_neutral": "明確なバイアスなし。"
 }

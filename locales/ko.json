@@ -209,5 +209,20 @@
   "error.public_price": "Public.com이 사용 가능한 기초자산 가격을 반환하지 않았습니다.",
   "error.public_future": "Public.com에서 유효한 향후 만기일을 찾지 못했습니다.",
   "error.public_fields": "Public.com이 사용 가능한 감마 또는 IV와 미결제약정 조합을 반환하지 않았습니다.",
-  "warning.public_expiry": "Public.com의 {date} 이후 체인이 모두 로드되지 않았습니다."
+  "warning.public_expiry": "Public.com의 {date} 이후 체인이 모두 로드되지 않았습니다.",
+  "ui.alerts": "알림",
+  "ui.alerts_count": "알림 ({count})",
+  "alert.log_title": "GEX 알림",
+  "alert.empty": "아직 알림이 없습니다. 새로고침할 때마다 모든 종목을 확인하고, 가격이 주요 GEX 레벨을 넘을 때만 알립니다.",
+  "alert.note": "옵션 포지션 기반 추정치이며 투자 조언이 아닙니다.",
+  "alert.up": "▲ 상승 신호",
+  "alert.down": "▼ 하락 신호",
+  "alert.open": "클릭하여 {symbol} 보기",
+  "alert.flip_down": "감마 플립 {level} 아래로 내려가 음의 감마 구간에 들어섰습니다. 딜러 헤지가 하락을 가속하는 경향이 있습니다.",
+  "alert.flip_up": "감마 플립 {level} 위로 회복해 양의 감마 구간에 들어섰습니다. 딜러 헤지가 눌림을 받치는 경향이 있습니다.",
+  "alert.put_break": "음의 감마 구간에서 근처 최대 음의 감마 행사가 {level} 아래로 이탈했습니다. 하락이 가속될 수 있습니다.",
+  "alert.call_break": "근처 최대 양의 감마 행사가 {level} 위로 돌파했습니다. 상단 저항을 넘어 상승이 이어질 수 있습니다.",
+  "alert.bias_up": "상방 편향: 감마 또는 미결제약정이 콜 우세.",
+  "alert.bias_down": "하방 편향: 감마 또는 미결제약정이 풋 우세.",
+  "alert.bias_neutral": "뚜렷한 편향 없음."
 }

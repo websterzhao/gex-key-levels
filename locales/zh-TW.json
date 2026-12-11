@@ -209,5 +209,20 @@
   "error.public_price": "Public.com 未傳回可用的標的價格。",
   "error.public_future": "Public.com 找不到有效的後續到期日。",
   "error.public_fields": "Public.com 未傳回可用的 Gamma 或隱含波動率與未平倉量組合。",
-  "warning.public_expiry": "Public.com 自 {date} 起的期權鏈未載入完成。"
+  "warning.public_expiry": "Public.com 自 {date} 起的期權鏈未載入完成。",
+  "ui.alerts": "提醒",
+  "ui.alerts_count": "提醒 ({count})",
+  "alert.log_title": "GEX 提醒",
+  "alert.empty": "暫無提醒。每次刷新後，監控會檢查全部標的，僅在價格穿越關鍵 GEX 位時提醒。",
+  "alert.note": "基於期權持倉的估算，不構成交易建議。",
+  "alert.up": "▲ 看漲訊號",
+  "alert.down": "▼ 看跌訊號",
+  "alert.open": "點擊查看 {symbol}",
+  "alert.flip_down": "跌破 Gamma Flip {level}，進入負 Gamma 區。交易商對沖往往加速下跌。",
+  "alert.flip_up": "重新站上 Gamma Flip {level}，進入正 Gamma 區。交易商對沖往往托住回調。",
+  "alert.put_break": "在負 Gamma 區跌破附近最大的負 Gamma 履約價 {level}，下跌可能加速。",
+  "alert.call_break": "突破附近最大的正 Gamma 履約價 {level}。上方壓力被突破後，漲勢可能延續。",
+  "alert.bias_up": "偏多：Gamma 或未平倉量以看漲為主。",
+  "alert.bias_down": "偏空：Gamma 或未平倉量以看跌為主。",
+  "alert.bias_neutral": "方向不明。"
 }

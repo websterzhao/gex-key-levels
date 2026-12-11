@@ -209,5 +209,20 @@
   "error.public_price": "Public.com 未返回可用的标的价格。",
   "error.public_future": "Public.com 未找到有效的后续到期日。",
   "error.public_fields": "Public.com 未返回可用的 Gamma 或隐含波动率与未平仓量组合。",
-  "warning.public_expiry": "Public.com 自 {date} 起的期权链未加载完成。"
+  "warning.public_expiry": "Public.com 自 {date} 起的期权链未加载完成。",
+  "ui.alerts": "提醒",
+  "ui.alerts_count": "提醒 ({count})",
+  "alert.log_title": "GEX 提醒",
+  "alert.empty": "暂无提醒。每次刷新后，监控会检查全部标的，仅在价格穿越关键 GEX 位时提醒。",
+  "alert.note": "基于期权持仓的估算，不构成交易建议。",
+  "alert.up": "▲ 看涨信号",
+  "alert.down": "▼ 看跌信号",
+  "alert.open": "点击查看 {symbol}",
+  "alert.flip_down": "跌破 Gamma Flip {level}，进入负 Gamma 区。交易商对冲往往加速下跌。",
+  "alert.flip_up": "重新站上 Gamma Flip {level}，进入正 Gamma 区。交易商对冲往往托住回调。",
+  "alert.put_break": "在负 Gamma 区跌破附近最大的负 Gamma 行权价 {level}，下跌可能加速。",
+  "alert.call_break": "突破附近最大的正 Gamma 行权价 {level}。上方压力被突破后，涨势可能延续。",
+  "alert.bias_up": "偏多：Gamma 或未平仓量以看涨为主。",
+  "alert.bias_down": "偏空：Gamma 或未平仓量以看跌为主。",
+  "alert.bias_neutral": "方向不明。"
 }
