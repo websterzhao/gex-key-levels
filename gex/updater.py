@@ -26,8 +26,9 @@ from . import __version__
 from .config import ROOT, write_json
 
 LOG = logging.getLogger(__name__)
-REPO = "https://github.com/3YI29/gex-key-levels"
-LATEST = "https://api.github.com/repos/3YI29/gex-key-levels/releases/latest"
+GITHUB_REPO = "websterzhao/gex-key-levels"
+REPO = f"https://github.com/{GITHUB_REPO}"
+LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 PREFERENCES = Path.home() / ".gex_key_levels" / "updates.json"
 TIMEOUT = 6
 MAX_ZIP = 512 * 1024**2
