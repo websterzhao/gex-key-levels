@@ -47,3 +47,15 @@ class ZeroGammaTests(TestCase):
         self.assertEqual((modeled.low, modeled.high, modeled.estimate), (100, 105, 101.2))
         fallback = panel_flip({"levels": levels, "flip": None}, 100)
         self.assertAlmostEqual(fallback.estimate, 101.25)
+
+
+class ChartRangeTests(TestCase):
+    def test_axis_stretches_to_show_a_distant_flip(self):
+        from gex.presentation import axis_bounds
+        card = {"spot": 352.0, "view": .06, "near": .08, "all": None,
+                "front": {"levels": [(340, -1.0), (360, 2.0)], "flip": 322.16}}
+        low, high = axis_bounds(card)
+        self.assertLess(low, 322.16)
+        self.assertAlmostEqual(high, 352 * 1.06)
+        card["front"]["flip"] = 250.0  # beyond the zero-gamma search range: leave the axis alone
+        self.assertAlmostEqual(axis_bounds(card)[0], 352 * .94)

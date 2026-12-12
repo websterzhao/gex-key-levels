@@ -187,6 +187,11 @@ def axis_bounds(card):
         for strike, _ in (*up, *down):
             padding = spot * .003
             low, high = min(low, strike - padding), max(high, strike + padding)
+        flip = g.panel_flip(panel, spot)
+        if flip and abs(flip.estimate / spot - 1) <= .15:
+            # The flip can sit outside the usual window; stretch the axis so its line still shows.
+            padding = spot * .006
+            low, high = min(low, flip.estimate - padding), max(high, flip.estimate + padding)
     return low, high
 
 
