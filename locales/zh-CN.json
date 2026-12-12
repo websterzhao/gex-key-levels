@@ -224,5 +224,7 @@
   "alert.call_break": "突破附近最大的正 Gamma 行权价 {level}。上方压力被突破后，涨势可能延续。",
   "alert.bias_up": "偏多：Gamma 或未平仓量以看涨为主。",
   "alert.bias_down": "偏空：Gamma 或未平仓量以看跌为主。",
-  "alert.bias_neutral": "方向不明。"
+  "alert.bias_neutral": "方向不明。",
+  "alert.dip_buy": "回落至支撑位 {level}（大额正 Gamma 或 Flip）后反弹，可考虑买入看涨。",
+  "alert.rip_sell": "反弹至阻力位 {level}（大额负 Gamma 或 Flip）后回落，可考虑买入看跌。"
 }

@@ -224,5 +224,7 @@
   "alert.call_break": "Superó {level}, el mayor strike de gamma positiva cercano. Sin ese techo, la subida puede extenderse.",
   "alert.bias_up": "Sesgo alcista: predominan las calls en gamma o interés abierto.",
   "alert.bias_down": "Sesgo bajista: predominan las puts en gamma o interés abierto.",
-  "alert.bias_neutral": "Sin sesgo claro."
+  "alert.bias_neutral": "Sin sesgo claro.",
+  "alert.dip_buy": "Bajó al soporte {level} (gamma positiva grande o el flip) y rebotó. Oportunidad de comprar calls.",
+  "alert.rip_sell": "Subió a la resistencia {level} (gamma negativa grande o el flip) y giró a la baja. Oportunidad de comprar puts."
 }

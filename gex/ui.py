@@ -786,13 +786,17 @@ class Viewer:
         reason = self.t(f"alert.{alert.rule}", level=board.display_level(alert.level))
         reason += " " + self.t(f"alert.bias_{alert.bias}")
         stamp = alert.at.astimezone(self.zone)
-        return f"{stamp:%m-%d %H:%M}  {alert.symbol} {board.display_price(alert.spot)} · {title}", reason
+        return (f"{stamp:%m-%d %H:%M}  {alert.symbol} {board.display_price(alert.spot)} · {title} "
+                f"· {alert.score:.0f}/100", reason)
 
     def run_monitor(self):
         """Check every symbol refreshed in the finished cycle; alert only on fresh signals."""
         symbols, self.refreshed = self.refreshed, set()
         now = datetime.now(UTC)
-        fresh = [alert for symbol in symbols for alert in self.monitor.check(self.cards.get(symbol), now)]
+        # Market symbols first, so their half-hour move is current when the others are scored.
+        order = sorted(symbols, key=lambda symbol: symbol not in self.config["alerts"]["market_symbols"])
+        fresh = [alert for symbol in order for alert in self.monitor.check(self.cards.get(symbol), now)]
+        self.write_candidates()
         if not fresh:
             return
         self.alerts[:0] = fresh
@@ -813,6 +817,20 @@ class Viewer:
         if options["popup"]:
             for alert in fresh:
                 self.show_toast(alert)
+
+    def write_candidates(self):
+        """Append every scored setup (sent or skipped) to alert-candidates.log for calibration."""
+        journal, self.monitor.journal = self.monitor.journal, []
+        if not journal:
+            return
+        try:
+            with open(self.settings.data_dir / "alert-candidates.log", "a", encoding="utf-8") as log:
+                for alert, outcome in journal:
+                    log.write(f"{alert.at.astimezone(self.zone):%Y-%m-%d %H:%M} {alert.symbol} {alert.direction} "
+                              f"{alert.rule} level {alert.level:.2f} price {alert.spot:.2f} "
+                              f"score {alert.score:.1f} bias {alert.bias} {outcome}\n")
+        except OSError:
+            logging.exception("Could not write the alert candidates log")
 
     def show_toast(self, alert):
         self.toasts = [toast for toast in self.toasts if toast.winfo_exists()]

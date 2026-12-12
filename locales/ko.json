@@ -224,5 +224,7 @@
   "alert.call_break": "근처 최대 양의 감마 행사가 {level} 위로 돌파했습니다. 상단 저항을 넘어 상승이 이어질 수 있습니다.",
   "alert.bias_up": "상방 편향: 감마 또는 미결제약정이 콜 우세.",
   "alert.bias_down": "하방 편향: 감마 또는 미결제약정이 풋 우세.",
-  "alert.bias_neutral": "뚜렷한 편향 없음."
+  "alert.bias_neutral": "뚜렷한 편향 없음.",
+  "alert.dip_buy": "지지선 {level}(큰 양의 감마 또는 플립)까지 내려왔다가 반등. 콜 매수 구간.",
+  "alert.rip_sell": "저항선 {level}(큰 음의 감마 또는 플립)까지 올랐다가 하락 전환. 풋 매수 구간."
 }

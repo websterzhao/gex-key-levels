@@ -76,6 +76,7 @@ class Settings:
                  (values["public"], "token_validity_minutes", 5, 1440),
                  (values["sentiment"], "timeout_seconds", .1, 30),
                  (values["sentiment"], "refresh_minutes", 10, 15),
+                 (values["snapshots"], "keep_days", 1, 365),
                  (values["alerts"], "buffer_pct", 0, 5),
                  (values["alerts"], "min_wall_share", 0, 1),
                  (values["alerts"], "bias_threshold", 0, 1),
@@ -84,21 +85,34 @@ class Settings:
                  (values["alerts"], "min_flip_share", 0, 1),
                  (values["alerts"], "total_refresh_minutes", 1, 240),
                  (values["alerts"], "cooldown_minutes", 0, 1440),
+                 (values["alerts"], "confirm_refreshes", 1, 10),
+                 (values["alerts"], "touch_pct", 0, 5),
+                 (values["alerts"], "bounce_pct", 0, 5),
+                 (values["alerts"], "min_score", 0, 100),
+                 (values["alerts"], "max_alerts_per_day", 0, 100),
+                 (values["alerts"], "market_minutes", 5, 240),
+                 (values["alerts"], "quiet_last_minutes", 0, 390),
                  (values["alerts"], "popup_seconds", 3, 600)]
         for group, key, low, high in rules:
             number = group.get(key)
             if isinstance(number, bool) or not isinstance(number, (int, float)) or not low <= number <= high:
                 raise LocalizedError("error.config_range", key=key, low=low, high=high)
         for group, key in [(values["yahoo"], "max_expirations"), (values["public"], "max_expirations"),
-                           (values["public"], "token_validity_minutes")]:
+                           (values["public"], "token_validity_minutes"), (values["snapshots"], "keep_days")]:
             if not isinstance(group[key], int):
                 raise LocalizedError("error.config_int", key=key)
+        triggers = values["alerts"]["triggers"]
+        known = {"dip_buy", "rip_sell", "flip_up", "flip_down", "call_break", "put_break"}
+        market = values["alerts"]["market_symbols"]
+        if (not isinstance(triggers, list) or not set(triggers) <= known
+                or not isinstance(market, list) or not all(isinstance(x, str) for x in market)):
+            raise LocalizedError("error.config_group", key="alerts")
         for key in ("secret_key", "account_id"):
             if not isinstance(values["public"][key], str):
                 raise LocalizedError("error.config_group", key="public")
         for group, key in [(values, "auto_refresh"), (values["yahoo"], "allow_network"),
                            (values["public"], "use_public_gamma"), (values["sentiment"], "enabled"),
-                           (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
+                           (values["snapshots"], "enabled"), (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
                            (values["alerts"], "counter_bias")]:
             if not isinstance(group[key], bool):
                 raise LocalizedError("error.config_bool", key=key)

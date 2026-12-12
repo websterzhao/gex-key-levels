@@ -10,6 +10,7 @@ import logging
 from .i18n import error_message, message
 from .presentation import board_data
 from .providers import DemoProvider, ProviderError, ProviderUnavailable, make_provider
+from .snapshots import SnapshotStore
 
 
 LOG = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ class QuoteWorker:
         self.messages = Queue()
         self.closing = Event()
         self.latest_generation = 0
+        self.store = None
         self.thread = Thread(target=self.run, daemon=True, name="gex-quotes")
         self.thread.start()
 
@@ -110,6 +112,19 @@ class QuoteWorker:
                 ages[ticker] = age
         return set(sorted(ages, key=ages.get, reverse=True)[:per_refresh])
 
+    def keep(self, request, snapshot, coverage):
+        """Save the chain for later replays; a failed save never interrupts the refresh."""
+        options = request.settings.get("snapshots") or {}
+        folder = request.settings.get("_runtime_data_dir")
+        if not options.get("enabled") or folder is None or snapshot.provider == "demo":
+            return
+        if not self.store or self.store.root.parent != folder or self.store.keep_days != options["keep_days"]:
+            self.store = SnapshotStore(folder, options["keep_days"])
+        try:
+            self.store.save(snapshot, coverage)
+        except OSError:
+            LOG.exception("Could not save the option chain snapshot")
+
     def refresh(self, request, source, by_symbol):
         analysis = request.settings["analysis"]
         if not request.symbols:
@@ -135,6 +150,7 @@ class QuoteWorker:
                 failed[ticker] = error_message(error)
                 self.emit(request, "symbol_error", (ticker, failed[ticker]))
                 continue
+            self.keep(request, snapshot, coverage)
             key = (snapshot.provider, ticker)
             card = board_data(snapshot, analysis, coverage == "all", by_symbol.get(key))
             by_symbol[key] = card

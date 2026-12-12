@@ -15,20 +15,27 @@ symbol) and the nearest expiry otherwise.
    * flip_up / flip_down: price crosses the flip (reclaim = buy trigger, loss = sell trigger).
    * call_break: price breaks above the biggest positive-gamma strike nearby (the call wall).
    * put_break: in negative gamma, price breaks below the biggest negative-gamma strike nearby.
-   Each symbol and rule then waits out a cooldown, so a setup that persists does not repeat.
+   Price must hold past the level for confirm_refreshes refreshes in a row. Each symbol and rule
+   then waits out a cooldown, each level alerts at most once a day per rule, and nothing new
+   alerts in the last quiet_last_minutes of the session.
+4. Picky: every setup gets a 0-100 score (bias strength, contracts, level size, SPY/QQQ tailwind,
+   entry distance). Only setups at or above min_score alert, at most max_alerts_per_day across the
+   whole watchlist. Every scored setup is kept in the journal so the threshold can be calibrated.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import math
 
 from . import model as g
 
 # Strongest rule first: a wall break says more than a flip cross in the same refresh.
-PRIORITY = ("put_break", "call_break", "flip_down", "flip_up")
-DIRECTION = {"put_break": "down", "flip_down": "down", "call_break": "up", "flip_up": "up"}
+PRIORITY = ("dip_buy", "rip_sell", "put_break", "call_break", "flip_down", "flip_up")
+DIRECTION = {"put_break": "down", "flip_down": "down", "call_break": "up", "flip_up": "up",
+             "dip_buy": "up", "rip_sell": "down"}
+SAME_LEVEL = .005  # levels within 0.5% count as the same level for the once-a-day rule
 
 
 @dataclass(frozen=True)
@@ -40,6 +47,7 @@ class Alert:
     spot: float
     at: datetime
     bias: str = "neutral"
+    score: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -49,6 +57,10 @@ class Picture:
     flip: float | None
     put: float | None
     call: float | None
+    support: float | None = None
+    resistance: float | None = None
+    put_call: float | None = None
+    strength: dict | None = None  # share of nearby gamma held by each level
 
 
 def side_of(spot, level, buffer, previous):
@@ -96,7 +108,7 @@ def read_picture(card, options):
     near = window(card["front"]["levels"])
     near_total = math.fsum(abs(v) for _, v in near)
     if near_total <= g.ZERO:
-        return Picture(bias, lean, None, None, None)
+        return Picture(bias, lean, None, None, None, put_call=ratio)
     values = dict(card["front"]["levels"])
     flip = g.flip_nearby(values, spot)
     if flip and (abs(values[flip.low]) + abs(values[flip.high])) / near_total < options["min_flip_share"]:
@@ -104,7 +116,58 @@ def read_picture(card, options):
     put = min(((k, v) for k, v in near if v < -g.ZERO), key=lambda item: item[1], default=None)
     call = max(((k, v) for k, v in near if v > g.ZERO), key=lambda item: item[1], default=None)
     strong = lambda item: item[0] if item and abs(item[1]) / near_total >= options["min_wall_share"] else None
-    return Picture(bias, lean, flip.estimate if flip else None, strong(put), strong(call))
+    flip_at = flip.estimate if flip else None
+    # Mean-reversion levels: the big positive-gamma strike (or the flip) under price is support, the
+    # big negative-gamma strike (or the flip, the top of the negative zone) over price is resistance.
+    below = max(((k, v) for k, v in near if k < spot and v > g.ZERO), key=lambda item: item[1], default=None)
+    above = min(((k, v) for k, v in near if k > spot and v < -g.ZERO), key=lambda item: item[1], default=None)
+    support = max([level for level in (strong(below), flip_at) if level is not None and level < spot], default=None)
+    resistance = min([level for level in (strong(above), flip_at) if level is not None and level > spot],
+                     default=None)
+    strength = {k: abs(v) / near_total for k, v in near}
+    if flip:
+        strength[flip_at] = (abs(values[flip.low]) + abs(values[flip.high])) / near_total
+    return Picture(bias, lean, flip_at, strong(put), strong(call), support, resistance, ratio, strength)
+
+
+def clamp(value):
+    return max(0.0, min(1.0, value))
+
+
+def setup_score(direction, level, spot, picture, market):
+    """0-100 quality of a setup: how strong the bias, the level and the market tailwind are.
+
+    * Gamma lean in the trade's direction (20) and few puts per call, or the reverse (20).
+    * The level's share of nearby gamma (25): a big wall holds better than a small strike.
+    * Market (25): SPY/QQQ moving the same way over the last half hour; 12.5 when flat or unknown.
+    * Entry (10): price still close to the level, so the trade is not already gone.
+    """
+    sign = 1 if direction == "up" else -1
+    lean = 20 * clamp(sign * picture.lean / .8)
+    ratio = picture.put_call
+    contracts = 0.0 if ratio is None else 20 * clamp((1 - ratio) / .7 if sign > 0 else (ratio - 1) / 1.5)
+    wall = 25 * clamp((picture.strength or {}).get(level, 0.0) / .3)
+    tailwind = 25 * clamp(.5 + sign * (market or 0.0) / .6)
+    entry = 10 * clamp(1 - abs(spot / level - 1) / .01)
+    return round(lean + contracts + wall + tailwind + entry, 1)
+
+
+def touch_and_turn(zone, spot, level, sign, options):
+    """Track a pullback into a level; return (zone, hit) where hit means price turned away from it.
+
+    sign +1 watches support under price (dip, then bounce up); -1 watches resistance over price
+    (rally, then turn down). Price closing beyond the level by the buffer means it failed.
+    """
+    buffer, touch, turn = (options[key] / 100 for key in ("buffer_pct", "touch_pct", "bounce_pct"))
+    if zone and sign * (spot - zone["level"]) < -zone["level"] * buffer:
+        zone = None  # broke through: the level did not hold
+    if level is not None and -buffer <= sign * (spot / level - 1) <= touch:
+        if not zone or abs(zone["level"] / level - 1) > SAME_LEVEL:
+            zone = {"level": level, "extreme": spot}
+        zone["extreme"] = min(zone["extreme"], spot) if sign > 0 else max(zone["extreme"], spot)
+    if zone and sign * (spot / zone["extreme"] - 1) >= turn:
+        return None, zone["level"]
+    return zone, None
 
 
 class Monitor:
@@ -112,6 +175,10 @@ class Monitor:
         self.options = options
         self.state = {}
         self.fired = {}
+        self.levels = {}
+        self.trail = {}
+        self.daily = {}
+        self.journal = []  # every scored setup, sent or not, for calibrating min_score
 
     def reset(self):
         self.state.clear()
@@ -126,6 +193,8 @@ class Monitor:
         symbol, spot = card["symbol"], card["spot"]
         buffer = self.options["buffer_pct"] / 100
         picture = read_picture(card, self.options)
+        trail = self.trail.setdefault(symbol, [])
+        trail[:] = [item for item in trail if now - item[0] <= timedelta(minutes=90)] + [(now, spot)]
         previous = self.state.get(symbol)
         if previous and (previous["session"], previous["provider"]) != (card["session"], card["provider"]):
             previous = None
@@ -134,12 +203,21 @@ class Monitor:
                    "flip": side_of(spot, picture.flip, buffer, last.get("flip")),
                    "put": side_of(spot, picture.put, buffer, last.get("put")),
                    "call": side_of(spot, picture.call, buffer, last.get("call"))}
+        # Keep the last few refreshes: a cross counts once price has held past the level for
+        # confirm_refreshes refreshes in a row, which filters a quick poke through a level.
+        confirm = max(1, int(self.options["confirm_refreshes"]))
+        history = [*(last.get("history") or ()), {key: current[key] for key in ("spot", "flip", "put", "call")}]
+        current["history"] = history[-(confirm + 1):]
+        current["dip"], dip = touch_and_turn(last.get("dip"), spot, picture.support, 1, self.options)
+        current["rip"], rip = touch_and_turn(last.get("rip"), spot, picture.resistance, -1, self.options)
         self.state[symbol] = current
-        if previous is None:
-            return []  # First look at this symbol today: remember where price is, do not alert.
+        if len(current["history"]) < confirm + 1:
+            return []  # First looks at this symbol today: remember where price is, do not alert.
 
-        moved = spot - previous["spot"]
-        crossed = lambda name, before, after: previous[name] == before and current[name] == after
+        start, recent = current["history"][0], current["history"][1:]
+        moved = spot - start["spot"]
+        crossed = lambda name, before, after: (start[name] == before
+                                               and all(step[name] == after for step in recent))
         hits = {}
         if crossed("flip", "above", "below") and moved < 0:
             hits["flip_down"] = picture.flip
@@ -149,6 +227,11 @@ class Monitor:
             hits["put_break"] = picture.put
         if crossed("call", "below", "above") and moved > 0:
             hits["call_break"] = picture.call
+        hits |= {"dip_buy": dip, "rip_sell": rip}
+        enabled = set(self.options["triggers"])
+        hits = {rule: level for rule, level in hits.items() if level is not None and rule in enabled}
+        if hits and self.near_close(card, now):
+            return []  # Too late in the session for a new trade.
 
         alerts, cooldown = [], timedelta(minutes=self.options["cooldown_minutes"])
         for direction in ("up", "down"):
@@ -159,7 +242,43 @@ class Monitor:
                 fired = self.fired.get((symbol, rule))
                 if fired and now - fired < cooldown:
                     continue
+                # Once per level per day: price chopping around one strike alerts only the first time.
+                used = self.levels.setdefault((symbol, card["session"], rule), [])
+                if any(abs(hits[rule] / level - 1) <= SAME_LEVEL for level in used):
+                    continue
+                score = setup_score(direction, hits[rule], spot, picture, self.market_move(now))
+                candidate = Alert(symbol, direction, rule, hits[rule], spot, now, picture.bias, score)
+                taken = self.daily.setdefault(card["session"], 0)
+                if score < self.options["min_score"]:
+                    self.journal.append((candidate, "below_score"))
+                    continue  # not a top setup
+                if self.options["max_alerts_per_day"] and taken >= self.options["max_alerts_per_day"]:
+                    self.journal.append((candidate, "daily_cap"))
+                    continue  # today's alerts are used up
+                self.journal.append((candidate, "sent"))
+                self.daily[card["session"]] = taken + 1
+                used.append(hits[rule])
                 self.fired[(symbol, rule)] = now
-                alerts.append(Alert(symbol, direction, rule, hits[rule], spot, now, picture.bias))
+                alerts.append(Alert(symbol, direction, rule, hits[rule], spot, now, picture.bias, score))
                 break
         return alerts
+
+    def market_move(self, now):
+        """Average % move of the market symbols (SPY, QQQ) over the last market_minutes, if watched."""
+        window = timedelta(minutes=self.options["market_minutes"])
+        moves = []
+        for symbol in self.options["market_symbols"]:
+            trail = [item for item in self.trail.get(symbol, ()) if now - item[0] <= window + timedelta(minutes=1)]
+            if len(trail) >= 2 and now - trail[0][0] >= window * .5:
+                moves.append((trail[-1][1] / trail[0][1] - 1) * 100)
+        return sum(moves) / len(moves) if moves else None
+
+    def near_close(self, card, now):
+        minutes = self.options["quiet_last_minutes"]
+        if not minutes:
+            return False
+        try:
+            session = g.market_session(date.fromisoformat(card["session"]))
+        except (KeyError, ValueError):
+            return False
+        return bool(session) and now >= session[1] - timedelta(minutes=minutes)
