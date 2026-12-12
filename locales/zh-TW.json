@@ -229,5 +229,19 @@
   "alert.bias_down": "偏空：Gamma 或未平倉量以看跌為主。",
   "alert.bias_neutral": "方向不明。",
   "alert.dip_buy": "回落至支撐位 {level}（大額正 Gamma 或 Flip）後反彈，可考慮買入看漲。",
-  "alert.rip_sell": "反彈至阻力位 {level}（大額負 Gamma 或 Flip）後回落，可考慮買入看跌。"
+  "alert.rip_sell": "反彈至阻力位 {level}（大額負 Gamma 或 Flip）後回落，可考慮買入看跌。",
+  "vix.title": "VIX 期限結構（Yahoo · Cboe）",
+  "vix.calm": "平靜",
+  "vix.stress": "承壓",
+  "vix.button": "VIX 曲線",
+  "vix.loading": "正在載入 VIX 曲線…",
+  "vix.unavailable": "VIX 曲線無法取得",
+  "vix.live": "即時",
+  "vix.stale": "上次更新失敗",
+  "vix.summary": "VIX {vix} · 9D/3M {ratio}{before} · {shape}",
+  "vix.up": "向上傾斜：平靜",
+  "vix.flat": "趨於平坦",
+  "vix.down": "倒掛：承壓",
+  "vix.legend": "9D → 1Y · 實線為目前，虛線為前收盤 · {time}",
+  "vix.hint": "9 天、30 天、3 個月、6 個月與 1 年的現貨 VIX。曲線向上傾斜代表平靜；倒掛表示賣壓尚未結束。曲線先變平再恢復向上傾斜，過去常是下跌結束的訊號。9D/3M 低於 0.9 為向上，高於 1.0 為倒掛，括號內為前收盤時的比值。 狀態：9D/3M 低於 1.0 為平靜，達到 1.0 以上為承壓。"
 }

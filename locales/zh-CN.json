@@ -229,5 +229,19 @@
   "alert.bias_down": "偏空：Gamma 或未平仓量以看跌为主。",
   "alert.bias_neutral": "方向不明。",
   "alert.dip_buy": "回落至支撑位 {level}（大额正 Gamma 或 Flip）后反弹，可考虑买入看涨。",
-  "alert.rip_sell": "反弹至阻力位 {level}（大额负 Gamma 或 Flip）后回落，可考虑买入看跌。"
+  "alert.rip_sell": "反弹至阻力位 {level}（大额负 Gamma 或 Flip）后回落，可考虑买入看跌。",
+  "vix.title": "VIX 期限结构（Yahoo · Cboe）",
+  "vix.calm": "平静",
+  "vix.stress": "承压",
+  "vix.button": "VIX 曲线",
+  "vix.loading": "正在加载 VIX 曲线…",
+  "vix.unavailable": "VIX 曲线不可用",
+  "vix.live": "实时",
+  "vix.stale": "上次更新失败",
+  "vix.summary": "VIX {vix} · 9D/3M {ratio}{before} · {shape}",
+  "vix.up": "向上倾斜：平静",
+  "vix.flat": "趋于平坦",
+  "vix.down": "倒挂：承压",
+  "vix.legend": "9D → 1Y · 实线为当前，虚线为前收盘 · {time}",
+  "vix.hint": "9 天、30 天、3 个月、6 个月和 1 年的现货 VIX。曲线向上倾斜代表平静；倒挂说明抛售尚未结束。曲线先变平再恢复向上倾斜，过去常是下跌结束的信号。9D/3M 低于 0.9 为向上，高于 1.0 为倒挂，括号内为前收盘时的比值。 状态：9D/3M 低于 1.0 为平静，达到 1.0 及以上为承压。"
 }

@@ -229,5 +229,19 @@
   "alert.bias_down": "下方バイアス：ガンマまたは建玉がプット優勢。",
   "alert.bias_neutral": "明確なバイアスなし。",
   "alert.dip_buy": "サポート {level}（大きな正ガンマまたはフリップ）まで押して反発。コール買いの局面。",
-  "alert.rip_sell": "レジスタンス {level}（大きな負ガンマまたはフリップ）まで戻して反落。プット買いの局面。"
+  "alert.rip_sell": "レジスタンス {level}（大きな負ガンマまたはフリップ）まで戻して反落。プット買いの局面。",
+  "vix.title": "VIXカーブ（Yahoo・Cboe）",
+  "vix.calm": "平穏",
+  "vix.stress": "ストレス",
+  "vix.button": "VIXカーブ",
+  "vix.loading": "VIXカーブを読み込み中…",
+  "vix.unavailable": "VIXカーブを取得できません",
+  "vix.live": "リアルタイム",
+  "vix.stale": "前回の更新に失敗",
+  "vix.summary": "VIX {vix} · 9D/3M {ratio}{before} · {shape}",
+  "vix.up": "右肩上がり：平穏",
+  "vix.flat": "フラット化",
+  "vix.down": "逆転：ストレス",
+  "vix.legend": "9D → 1Y · 実線は現在、破線は前日終値 · {time}",
+  "vix.hint": "9日・30日・3か月・6か月・1年のスポットVIX。右肩上がりは平穏、逆転は下落局面が終わっていないことを示します。フラット化した後に再び右肩上がりに戻ると、過去には下落の終わりの目安になりました。9D/3Mが0.9未満で右肩上がり、1.0超で逆転。括弧内は前日終値時点の値です。 状態：9D/3M が 1.0 未満なら平穏、1.0 以上でストレス。"
 }

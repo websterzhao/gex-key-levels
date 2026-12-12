@@ -229,5 +229,19 @@
   "alert.bias_down": "Bias down: put-heavy gamma or open interest.",
   "alert.bias_neutral": "No clear bias.",
   "alert.dip_buy": "Dipped to support at {level} (big positive gamma or the flip) and bounced. Buy-call setup.",
-  "alert.rip_sell": "Rallied into resistance at {level} (big negative gamma or the flip) and turned down. Buy-put setup."
+  "alert.rip_sell": "Rallied into resistance at {level} (big negative gamma or the flip) and turned down. Buy-put setup.",
+  "vix.title": "VIX curve (Yahoo · Cboe)",
+  "vix.calm": "Calm",
+  "vix.stress": "Stress",
+  "vix.button": "VIX curve",
+  "vix.loading": "Loading VIX curve…",
+  "vix.unavailable": "VIX curve unavailable",
+  "vix.live": "Live",
+  "vix.stale": "last update failed",
+  "vix.summary": "VIX {vix} · 9D/3M {ratio}{before} · {shape}",
+  "vix.up": "Upward: calm",
+  "vix.flat": "Flattening",
+  "vix.down": "Inverted: stress",
+  "vix.legend": "9D → 1Y · solid now, dashed previous close · {time}",
+  "vix.hint": "Spot VIX at 9 days, 30 days, 3, 6 and 12 months. An upward curve is calm; an inverted one means stress is not over. A flattening curve that turns back up has marked the end of past selloffs. 9D/3M under 0.9 is upward, over 1.0 inverted; the previous close is in brackets. Status: Calm while 9D/3M is under 1.0, Stress at 1.0 or above."
 }

@@ -77,6 +77,7 @@ class Settings:
                  (values["sentiment"], "timeout_seconds", .1, 30),
                  (values["sentiment"], "refresh_minutes", 10, 15),
                  (values["snapshots"], "keep_days", 1, 365),
+                 (values["vix"], "refresh_seconds", 15, 3600),
                  (values["alerts"], "buffer_pct", 0, 5),
                  (values["alerts"], "min_wall_share", 0, 1),
                  (values["alerts"], "bias_threshold", 0, 1),
@@ -112,7 +113,7 @@ class Settings:
                 raise LocalizedError("error.config_group", key="public")
         for group, key in [(values, "auto_refresh"), (values["yahoo"], "allow_network"),
                            (values["public"], "use_public_gamma"), (values["sentiment"], "enabled"),
-                           (values["snapshots"], "enabled"), (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
+                           (values["snapshots"], "enabled"), (values["vix"], "enabled"), (values["alerts"], "enabled"), (values["alerts"], "popup"), (values["alerts"], "sound"),
                            (values["alerts"], "counter_bias")]:
             if not isinstance(group[key], bool):
                 raise LocalizedError("error.config_bool", key=key)

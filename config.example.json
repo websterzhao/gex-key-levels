@@ -47,6 +47,10 @@
     "timeout_seconds": 5,
     "refresh_minutes": 12
   },
+  "vix": {
+    "enabled": true,
+    "refresh_seconds": 60
+  },
   "snapshots": {
     "enabled": true,
     "keep_days": 14

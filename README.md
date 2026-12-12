@@ -43,6 +43,10 @@ Public.com 模式默认每 60 秒刷新一次（`public.refresh_seconds`），�
 
 使用 Public.com 等实时数据源时，每次刷新都会把每只标的的期权链（价格、各行权价 Gamma 与未平仓量）在交易时段（美东 9:30–16:00）压缩保存到数据目录的 `snapshots/日期/代码.jsonl.gz`，保留 `snapshots.keep_days` 天（默认 14 天），以便之后用真实的盘中数据回放并调整提醒算法。实时接口无法查询历史期权链，所以只能从开启当天起积累。设置 `snapshots.enabled` 为 `false` 可关闭。运行 `python -m gex.replay`（或指定日期，如 `python -m gex.replay 2026-12-14`）即可用保存的数据回放提醒，`--set min_score=70` 可临时调整参数，结果会列出每个候选触发及其 30/60 分钟后的涨跌。
 
+### VIX 期限结构
+
+工具栏「提醒」旁的 VIX 按钮显示当前 VIX 与 9D/3M 比值，点击打开大图，显示 9 天、30 天、3 个月、6 个月和 1 年的现货 VIX（实线为当前，虚线为前收盘）以及 9D/3M 比值：低于 0.9 向上倾斜（平静），0.9–1.0 趋于平坦，高于 1.0 倒挂（承压）。Public.com 只提供 30 天 VIX，因此整条曲线取自 Yahoo 的 Cboe 指数行情，每 `vix.refresh_seconds` 秒（默认 60）更新一次；设置 `vix.enabled` 为 `false` 可关闭。
+
 ## 数据口径
 
 Yahoo Finance 的期权链提供隐含波动率和未平仓量。缺少 Gamma 时，程序用 Black-Scholes 模型估算。每个行权价的净敞口按看涨减看跌、合约乘数和标的价格平方计算，单位为标的变动 1% 对应的百万美元。右图加载范围受配置和服务可用性影响。
@@ -103,6 +107,10 @@ After every refresh, a monitor checks every watchlist symbol without any request
 ### Option chain snapshots (for replays)
 
 With a live source such as Public.com, every refresh from 9:30 AM to 4:00 PM New York time saves each symbol's chain (price, gamma and open interest per strike) compressed to `snapshots/DATE/SYMBOL.jsonl.gz` in the data folder, kept for `snapshots.keep_days` days (14 by default). Live APIs can't return past chains, so this builds the intraday history needed to replay a day and tune the alerts. Set `snapshots.enabled` to `false` to turn it off. Run `python -m gex.replay` (or give dates, such as `python -m gex.replay 2026-12-14`) to replay the saved days through the alert monitor; `--set min_score=70` tries other settings, and every candidate setup is listed with its move 30 and 60 minutes later.
+
+### VIX term structure
+
+The VIX button next to **Alerts** shows the current VIX and 9D/3M ratio; click it for a large chart of spot VIX at 9 days, 30 days, 3, 6 and 12 months (solid now, dashed previous close) with the 9D/3M ratio: under 0.9 is an upward, calm curve, 0.9–1.0 flattening, above 1.0 inverted (stress). Public.com only quotes the 30-day VIX, so the whole curve comes from Yahoo's Cboe index feed, refreshed every `vix.refresh_seconds` seconds (60 by default). Set `vix.enabled` to `false` to hide it.
 
 ### Data and methodology
 

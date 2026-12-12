@@ -229,5 +229,19 @@
   "alert.bias_down": "Sesgo bajista: predominan las puts en gamma o interés abierto.",
   "alert.bias_neutral": "Sin sesgo claro.",
   "alert.dip_buy": "Bajó al soporte {level} (gamma positiva grande o el flip) y rebotó. Oportunidad de comprar calls.",
-  "alert.rip_sell": "Subió a la resistencia {level} (gamma negativa grande o el flip) y giró a la baja. Oportunidad de comprar puts."
+  "alert.rip_sell": "Subió a la resistencia {level} (gamma negativa grande o el flip) y giró a la baja. Oportunidad de comprar puts.",
+  "vix.title": "Curva VIX (Yahoo · Cboe)",
+  "vix.calm": "Calma",
+  "vix.stress": "Tensión",
+  "vix.button": "Curva VIX",
+  "vix.loading": "Cargando curva VIX…",
+  "vix.unavailable": "Curva VIX no disponible",
+  "vix.live": "En vivo",
+  "vix.stale": "falló la última actualización",
+  "vix.summary": "VIX {vix} · 9D/3M {ratio}{before} · {shape}",
+  "vix.up": "Ascendente: calma",
+  "vix.flat": "Aplanándose",
+  "vix.down": "Invertida: tensión",
+  "vix.legend": "9D → 1A · línea continua ahora, discontinua cierre anterior · {time}",
+  "vix.hint": "VIX al contado a 9 días, 30 días, 3, 6 y 12 meses. Una curva ascendente indica calma; una invertida, que la tensión no ha terminado. Cuando una curva plana vuelve a subir, en el pasado marcó el fin de las caídas. 9D/3M por debajo de 0,9 es ascendente, por encima de 1,0 invertida; entre paréntesis, el cierre anterior. Estado: Calma con 9D/3M por debajo de 1,0; Tensión desde 1,0."
 }

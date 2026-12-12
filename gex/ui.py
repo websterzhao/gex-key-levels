@@ -19,6 +19,7 @@ from .monitor import Monitor
 from .providers import PROVIDER_LABELS
 from .sentiment import INDICATORS, SentimentFeed
 from .update_view import UpdatePanel
+from .vix import VixFeed
 from .worker import QuoteWorker
 
 
@@ -118,6 +119,10 @@ class Viewer:
         self.sentiment_feed = SentimentFeed(options, settings.data_dir / "cnn-cache.json") if options["enabled"] and not disable_cnn else None
         if not self.sentiment_feed:
             self.sentiment_state = "cnn.disabled"
+        self.vix_curve, self.vix_state = None, "vix.loading"
+        self.vix_popup = None
+        vix = self.config["vix"]
+        self.vix_feed = VixFeed(vix) if vix["enabled"] and not disable_cnn else None
         self.worker = QuoteWorker()
         self.monitor = Monitor(self.config["alerts"])
         self.alerts = []
@@ -137,9 +142,12 @@ class Viewer:
         self.rebuild_tiles()
         self.paint_panel()
         self.paint_sentiment()
+        self.paint_vix()
         self.request()
         if self.sentiment_feed:
             self.sentiment_feed.thread.start()
+        if self.vix_feed:
+            self.vix_feed.thread.start()
         self.tick()
         if self.provider != "demo":
             window.after_idle(self.updates.start_check)
@@ -192,6 +200,11 @@ class Viewer:
         self.alerts_button = self.button(commands, self.alerts_caption(), self.open_alerts)
         self.alerts_button.pack(side="left")
         tooltip(self.alerts_button, self.t("alert.empty"), self.font, self.colors)
+        self.vix_button = None
+        if self.vix_feed:
+            self.vix_button = self.button(commands, self.vix_caption(), self.open_vix)
+            self.vix_button.pack(side="left", padx=(6, 0))
+            tooltip(self.vix_button, self.t("vix.hint"), self.font, self.colors)
         self.refresh_button = self.button(commands, self.t("ui.refresh"), self.refresh, True)
         self.refresh_button.pack(side="right")
         self.copy_button = self.button(commands, self.t("ui.copy"), self.copy_report)
@@ -330,6 +343,91 @@ class Viewer:
         self.sentiment_bar.bind("<Configure>", lambda _event: self.paint_sentiment())
         for widget in (card, title, self.sentiment_text, self.sentiment_cache_badge, self.sentiment_bar):
             widget.bind("<Button-1>", lambda _event: self.open_sentiment())
+
+    def vix_tone(self, curve):
+        return {"vix.up": self.colors.up_text, "vix.flat": self.colors.gold, "vix.down": self.colors.down_text}[curve.shape]
+
+    def vix_caption(self):
+        curve = self.vix_curve
+        if not curve:
+            return self.t("vix.button")
+        return f"VIX {curve.now[1]:.2f} · 9D/3M {curve.ratio:.2f} · {self.t(curve.status)}"
+
+    def open_vix(self):
+        if self.vix_popup and self.vix_popup.winfo_exists():
+            self.vix_popup.lift()
+            return
+        popup = self.vix_popup = tk.Toplevel(self.window, bg=self.colors.panel)
+        popup.title(self.t("vix.title"))
+        popup.transient(self.window)
+        popup.geometry("760x500")
+        popup.minsize(480, 340)
+        self.vix_headline = self.label(popup, self.t(self.vix_state), 14, bold=True, bg=self.colors.panel,
+                                       justify="left")
+        self.vix_headline.pack(fill="x", padx=16, pady=(14, 2))
+        self.vix_note = self.label(popup, self.t("vix.legend", time="—"), 9, fg=self.colors.muted, bg=self.colors.panel,
+                                   justify="left")
+        self.vix_note.pack(fill="x", padx=16)
+        self.label(popup, self.t("vix.hint"), 9, fg=self.colors.muted, bg=self.colors.panel, justify="left",
+                   wraplength=720).pack(side="bottom", fill="x", padx=16, pady=(4, 12))
+        self.vix_canvas = tk.Canvas(popup, bg=self.colors.panel, highlightthickness=0)
+        self.vix_canvas.pack(fill="both", expand=True, padx=16, pady=(6, 0))
+        self.vix_canvas.bind("<Configure>", lambda _event: self.paint_vix())
+        popup.bind("<Escape>", lambda _event: popup.destroy())
+        self.paint_vix()
+
+    def paint_vix(self):
+        if self.vix_button:
+            curve = self.vix_curve
+            self.vix_button.configure(text=self.vix_caption(), fg=self.vix_tone(curve) if curve else self.colors.text)
+        if not (self.vix_popup and self.vix_popup.winfo_exists()):
+            return
+        curve = self.vix_curve
+        canvas = self.vix_canvas
+        canvas.delete("all")
+        if not curve:
+            self.vix_headline.configure(text=self.t(self.vix_state), fg=self.colors.muted)
+            return
+        tone = self.vix_tone(curve)
+        before = f" ({curve.previous_ratio:.2f})" if curve.previous_ratio else ""
+        stale = f" · {self.t('vix.stale')}" if self.vix_state == "vix.stale" else ""
+        self.vix_headline.configure(text=f"{self.t(curve.status)} · " + self.t(
+            "vix.summary", vix=f"{curve.now[1]:.2f}", ratio=f"{curve.ratio:.2f}", before=before,
+            shape=self.t(curve.shape)) + stale, fg=tone)
+        when = curve.at.astimezone(self.zone).strftime("%m-%d %H:%M") if curve.at else "—"
+        self.vix_note.configure(text=self.t("vix.legend", time=when))
+        width, height = max(200, canvas.winfo_width()), max(160, canvas.winfo_height())
+        values = [v for v in (*curve.now, *curve.previous) if v]
+        low, high = min(values), max(values)
+        pad = (high - low) * .2 or 1
+        low, high = low - pad, high + pad
+        left, right, top, bottom = 52, width - 40, 30, height - 40
+        x = lambda i: left + (right - left) * i / (len(curve.now) - 1)
+        y = lambda v: bottom - (bottom - top) * (v - low) / (high - low)
+        step = max(.5, round((high - low) / 5 * 2) / 2)
+        level = math.ceil(low / step) * step
+        while level <= high:
+            canvas.create_line(left, y(level), right, y(level), fill=self.colors.grid)
+            canvas.create_text(left - 8, y(level), text=f"{level:g}", fill=self.colors.muted, font=(self.font, 9), anchor="e")
+            level += step
+        previous = [(x(i), y(v)) for i, v in enumerate(curve.previous) if v]
+        if len(previous) > 1:
+            canvas.create_line(*[c for point in previous for c in point], fill=self.colors.muted, width=2, dash=(6, 4))
+        points = [(x(i), y(v)) for i, v in enumerate(curve.now)]
+        canvas.create_line(*[c for point in points for c in point], fill=tone, width=3)
+        for i, ((px, py), value, label) in enumerate(zip(points, curve.now, curve.labels)):
+            # Each label sits on the outer side of its line, so "now" and "previous close" never collide.
+            prior = curve.previous[i]
+            above = prior is None or value >= prior
+            if prior:
+                qy = y(prior)
+                canvas.create_oval(px - 3, qy - 3, px + 3, qy + 3, fill=self.colors.muted, outline="")
+                canvas.create_text(px, qy + (12 if above else -12), text=f"{prior:.2f}", fill=self.colors.muted,
+                                   font=(self.font, 9), anchor="n" if above else "s")
+            canvas.create_oval(px - 5, py - 5, px + 5, py + 5, fill=tone, outline="")
+            canvas.create_text(px, py + (-10 if above else 10), text=f"{value:.2f}", fill=self.colors.text,
+                               font=(self.font, 11, "bold"), anchor="s" if above else "n")
+            canvas.create_text(px, height - 12, text=label, fill=self.colors.text, font=(self.font, 10))
 
     def rebuild_tiles(self):
         for widget in self.watch_frame.winfo_children():
@@ -638,6 +736,7 @@ class Viewer:
         self.watch_canvas.yview_moveto(scroll)
         self.paint_panel()
         self.paint_sentiment()
+        self.paint_vix()
         self.updates.render_dialog()
         if self.sentiment_popup and self.sentiment_popup.winfo_exists():
             self.sentiment_popup.title(self.t("cnn.title"))
@@ -647,6 +746,9 @@ class Viewer:
         if self.alert_popup and self.alert_popup.winfo_exists():
             self.alert_popup.destroy()
             self.open_alerts()
+        if self.vix_popup and self.vix_popup.winfo_exists():
+            self.vix_popup.destroy()
+            self.open_vix()
         self.persist()
 
     def change_source(self, _event=None):
@@ -957,6 +1059,16 @@ class Viewer:
                 self.paint_sentiment()
                 if self.sentiment_popup and self.sentiment_popup.winfo_exists():
                     self.draw_sentiment_detail()
+        if self.vix_feed:
+            changed = False
+            while True:
+                try:
+                    self.vix_curve, self.vix_state = self.vix_feed.messages.get_nowait()
+                    changed = True
+                except Empty:
+                    break
+            if changed:
+                self.paint_vix()
         self.crowding.tick()
         self.updates.tick()
         self.window.after(250, self.tick)
@@ -1044,4 +1156,6 @@ class Viewer:
         self.crowding.feed.close()
         if self.sentiment_feed:
             self.sentiment_feed.stop.set()
+        if self.vix_feed:
+            self.vix_feed.stop.set()
         self.window.destroy()

@@ -229,5 +229,19 @@
   "alert.bias_down": "하방 편향: 감마 또는 미결제약정이 풋 우세.",
   "alert.bias_neutral": "뚜렷한 편향 없음.",
   "alert.dip_buy": "지지선 {level}(큰 양의 감마 또는 플립)까지 내려왔다가 반등. 콜 매수 구간.",
-  "alert.rip_sell": "저항선 {level}(큰 음의 감마 또는 플립)까지 올랐다가 하락 전환. 풋 매수 구간."
+  "alert.rip_sell": "저항선 {level}(큰 음의 감마 또는 플립)까지 올랐다가 하락 전환. 풋 매수 구간.",
+  "vix.title": "VIX 곡선 (Yahoo · Cboe)",
+  "vix.calm": "안정",
+  "vix.stress": "스트레스",
+  "vix.button": "VIX 곡선",
+  "vix.loading": "VIX 곡선 불러오는 중…",
+  "vix.unavailable": "VIX 곡선을 가져올 수 없음",
+  "vix.live": "실시간",
+  "vix.stale": "마지막 업데이트 실패",
+  "vix.summary": "VIX {vix} · 9D/3M {ratio}{before} · {shape}",
+  "vix.up": "우상향: 안정",
+  "vix.flat": "평탄화",
+  "vix.down": "역전: 스트레스",
+  "vix.legend": "9D → 1Y · 실선 현재, 점선 전일 종가 · {time}",
+  "vix.hint": "9일, 30일, 3·6·12개월 현물 VIX입니다. 우상향 곡선은 안정, 역전 곡선은 하락이 끝나지 않았다는 뜻입니다. 평탄해졌다가 다시 우상향으로 돌아서면 과거에는 하락이 끝나는 신호였습니다. 9D/3M이 0.9 미만이면 우상향, 1.0 초과면 역전이며 괄호 안은 전일 종가 기준입니다. 상태: 9D/3M이 1.0 미만이면 안정, 1.0 이상이면 스트레스."
 }
