@@ -237,7 +237,7 @@ class YahooProvider(OptionChainProvider):
                     if gamma is None and strike and sigma:
                         gamma = black_scholes_gamma(spot, strike, sigma, years,
                                                    self.analysis["risk_free_rate"], self.analysis["dividend_yield"])
-                    parsed = contract(expiry, strike, side, gamma, row.get("openInterest"), row.get("multiplier", 100))
+                    parsed = contract(expiry, strike, side, gamma, row.get("openInterest"), row.get("multiplier", 100), sigma)
                     if parsed:
                         result.contracts.append(parsed)
         if not result.contracts:

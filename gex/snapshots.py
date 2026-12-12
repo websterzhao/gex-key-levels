@@ -26,8 +26,8 @@ def encode(snapshot, coverage):
             "loaded": [day.isoformat() for day in snapshot.loaded],
             "expected": [[day.isoformat() if day else None, count] for day, count in snapshot.expected.items()],
             "activity": [[day.isoformat(), side, oi, volume] for (day, side), (oi, volume) in snapshot.activity.items()],
-            "contracts": [[row.side, row.expiry.isoformat(), row.strike, round(row.gamma, 8), row.open_interest, row.multiplier]
-                          for row in snapshot.contracts]}
+            "contracts": [[row.side, row.expiry.isoformat(), row.strike, round(row.gamma, 8), row.open_interest, row.multiplier,
+                           round(row.sigma, 5) if row.sigma else None] for row in snapshot.contracts]}
 
 
 def decode(line):
@@ -39,8 +39,8 @@ def decode(line):
         datetime.fromisoformat(raw["quote_at"]) if raw["quote_at"] else None,
         datetime.fromisoformat(raw["captured"]), raw["quote_label"],
         tuple(map(day, raw["expirations"])), tuple(map(day, raw["loaded"])),
-        [g.OptionContract(day(expiry), strike, side, gamma, oi, multiplier)
-         for side, expiry, strike, gamma, oi, multiplier in raw["contracts"]],
+        [g.OptionContract(day(expiry), strike, side, gamma, oi, multiplier, *sigma)
+         for side, expiry, strike, gamma, oi, multiplier, *sigma in raw["contracts"]],
         change_pct=raw["change_pct"])
     for expiry, count in raw["expected"]:
         snapshot.expected[day(expiry) if expiry else None] = count

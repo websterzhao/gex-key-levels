@@ -5,6 +5,7 @@ from unittest.mock import patch
 from gex.config import Settings
 from gex.model import black_scholes_gamma, expiry_close, YEAR_SECONDS
 from gex.providers import ProviderError, ProviderUnavailable, PublicProvider, make_provider
+from gex.providers.public import stale
 
 
 class Response:
@@ -24,7 +25,8 @@ def option(symbol, strike, oi, iv=0.2, gamma=0.05, volume=10):
 
 
 class FakeSession:
-    def __init__(self, chain=None, token_status=200):
+    def __init__(self, chain=None, token_status=200, quote=None):
+        self.quote = quote or {"last": "600.5", "lastTimestamp": "2026-12-11T15:00:00Z"}
         self.calls = []
         self.chain = chain
         self.token_status = token_status
@@ -45,8 +47,7 @@ class FakeSession:
             return Response(200, {"baseSymbol": "SPY", "expirations": ["2026-12-14", "2026-12-15"]})
         if path.endswith("/quotes"):
             return Response(200, {"quotes": [{"instrument": {"symbol": "SPY", "type": "EQUITY"},
-                                              "outcome": "SUCCESS", "last": "600.5",
-                                              "lastTimestamp": "2026-12-11T15:00:00Z"}]})
+                                              "outcome": "SUCCESS"} | self.quote]})
         if path.endswith("/option-chain"):
             return Response(200, self.chain(json["expirationDate"]))
         return Response(404)
@@ -65,9 +66,13 @@ class PublicProviderTests(TestCase):
         self.options = self.settings["public"] | {"secret_key": "s", "request_interval_seconds": 0}
         self.now = datetime(2026, 12, 11, 15, 0, tzinfo=UTC)
 
-    def provider(self, session):
+    def provider(self, session, fallback=None):
         with patch.dict("os.environ", {}, clear=True):
-            return PublicProvider(self.options, self.settings["analysis"], session=session)
+            return PublicProvider(self.options, self.settings["analysis"], session=session,
+                                  fallback_quote=fallback or self.no_fallback)
+
+    def no_fallback(self, ticker, now):
+        raise AssertionError("a fresh Public quote needs no fallback")
 
     def test_missing_key_is_reported_without_network(self):
         with patch.dict("os.environ", {}, clear=True):
@@ -134,3 +139,56 @@ class PublicProviderTests(TestCase):
         settings = Settings()
         self.assertEqual(settings.refresh_seconds("public"), 60)
         self.assertEqual(settings.refresh_seconds("yahoo"), settings.values["refresh_seconds"])
+
+
+FROZEN = {"last": "698.80", "lastTimestamp": "2026-12-11T08:58:29Z", "bid": "697.00", "ask": "705.23",
+          "bidTimestamp": "2026-12-11T09:00:00Z"}
+EVENING = datetime(2026, 12, 12, 1, 14, tzinfo=UTC)  # Friday 8:14 PM New York
+
+
+class StaleQuoteTests(TestCase):
+    def setUp(self):
+        self.settings = Settings().values
+        self.options = self.settings["public"] | {"secret_key": "s", "request_interval_seconds": 0}
+
+    def provider(self, quote, fallback):
+        with patch.dict("os.environ", {}, clear=True):
+            return PublicProvider(self.options, self.settings["analysis"], session=FakeSession(quote=quote),
+                                  fallback_quote=fallback)
+
+    def test_frozen_quote_is_replaced_by_a_fresher_price(self):
+        calls = []
+        def yahoo(ticker, now):
+            calls.append(ticker)
+            return 708.11, datetime(2026, 12, 12, 0, 59, tzinfo=UTC)
+        provider = self.provider(FROZEN, yahoo)
+        price, at, label, _ = provider._quote("SPY", EVENING)
+        self.assertEqual((price, label), (708.11, "quote.public_stale_yahoo"))
+        provider._quote("SPY", EVENING)
+        self.assertEqual(calls, ["SPY"])  # the backup price is reused for a minute
+
+    def test_frozen_quote_is_kept_but_labeled_when_no_backup(self):
+        price, _, label, _ = self.provider(FROZEN, lambda ticker, now: None)._quote("SPY", EVENING)
+        self.assertEqual((price, label), ((697.00 + 705.23) / 2, "quote.public_stale"))
+        def broken(ticker, now):
+            raise OSError("offline")
+        self.assertEqual(self.provider(FROZEN, broken)._quote("SPY", EVENING)[2], "quote.public_stale")
+
+    def test_stale_rules(self):
+        at = lambda *args: datetime(*args, tzinfo=UTC)
+        self.assertFalse(stale(at(2026, 12, 11, 15, 50), at(2026, 12, 11, 16, 0)))   # 10 minutes, in session
+        self.assertTrue(stale(at(2026, 12, 11, 15, 30), at(2026, 12, 11, 16, 0)))    # 30 minutes, in session
+        self.assertFalse(stale(at(2026, 12, 12, 0, 50), at(2026, 12, 12, 3, 0)))     # after-hours print, at night
+        self.assertTrue(stale(at(2026, 12, 11, 9, 0), at(2026, 12, 12, 1, 14)))      # 4 AM print at 8 PM
+        self.assertFalse(stale(at(2026, 12, 12, 0, 59), at(2026, 12, 13, 18, 0)))    # Friday evening, on Sunday
+        self.assertTrue(stale(None, at(2026, 12, 11, 16, 0)))
+
+    def test_summary_names_the_fallback_price_without_switching_source(self):
+        from gex.i18n import Translator
+        from gex.presentation import quote_noun
+        provider = self.provider(FROZEN, lambda ticker, now: (708.11, datetime(2026, 12, 12, 0, 59, tzinfo=UTC)))
+        label = provider._quote("SPY", EVENING)[2]
+        card = {"kind": label, "source": "provider.public"}
+        t = Translator("en")
+        self.assertEqual(quote_noun(card, t), "Latest price")
+        self.assertIn("Yahoo", t(label))

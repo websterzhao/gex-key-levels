@@ -23,7 +23,7 @@
 | 标记 | 含义 |
 | --- | --- |
 | 蓝色虚线 | 当前现价或已标注的盘外估算价 |
-| 琥珀色点线 | 最近的负转正 Gamma Flip 估算 |
+| 琥珀色点线 | Gamma Flip：零 Gamma 价位（假设价格移动并按各合约隐含波动率重算后，总 Gamma 由负转正的价格） |
 | 绿柱 / 红柱 | 该行权价的正 / 负净 Gamma 敞口估算 |
 | 左图 / 右图 | 0DTE 或最近可用到期日 / 已加载到期日汇总 |
 
@@ -84,7 +84,7 @@ Python 3.11 or later with Tcl/Tk is required. On Windows, double-click `start.ba
 | Visual | Meaning |
 | --- | --- |
 | Blue dashed line | Reference price, including the labeled off-hours estimate |
-| Amber dotted line | Nearest estimated negative-to-positive Gamma Flip |
+| Amber dotted line | Gamma Flip: the zero-gamma level, the price at which total gamma turns from negative to positive when every contract is re-priced from its IV |
 | Green / red bars | Positive / negative net gamma estimate per strike |
 | Left / right panel | 0DTE or nearest available expiry / aggregate of loaded expiries |
 

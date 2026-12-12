@@ -17,7 +17,7 @@ ANALYSIS = {"view_pct": 10, "near_pct": 8}
 def chain(spot=700.0, at=datetime(2026, 12, 11, 15, 31, tzinfo=UTC)):
     day = date(2026, 12, 11)
     snapshot = ChainSnapshot("MU", "public", spot, at, at, "quote.live", (day, date(2026, 12, 18)), (day,),
-                             [OptionContract(day, 700, "C", .021, 1200), OptionContract(day, 690, "P", .018, 800)])
+                             [OptionContract(day, 700, "C", .021, 1200, 100, .45), OptionContract(day, 690, "P", .018, 800)])
     snapshot.expected[day] = 2
     snapshot.add_activity(day, "C", 1200, 50)
     snapshot.add_activity(day, "P", 800, 70)
@@ -35,6 +35,15 @@ class SnapshotTests(TestCase):
         again, _ = rows[0]
         self.assertEqual(board_data(again, ANALYSIS), board_data(chain(), ANALYSIS))
         self.assertEqual(rows[1][0].spot, 702.5)
+        self.assertEqual([row.sigma for row in again.contracts], [.45, None])
+
+    def test_lines_saved_before_iv_was_kept_still_load(self):
+        from gex.snapshots import decode, encode
+        import json
+        raw = encode(chain(), "near")
+        raw["contracts"] = [row[:6] for row in raw["contracts"]]
+        snapshot, _ = decode(json.dumps(raw))
+        self.assertEqual([row.sigma for row in snapshot.contracts], [None, None])
 
     def test_only_market_hours_are_kept(self):
         with TemporaryDirectory() as folder:

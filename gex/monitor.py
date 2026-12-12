@@ -110,8 +110,10 @@ def read_picture(card, options):
     if near_total <= g.ZERO:
         return Picture(bias, lean, None, None, None, put_call=ratio)
     values = dict(card["front"]["levels"])
-    flip = g.flip_nearby(values, spot)
-    if flip and (abs(values[flip.low]) + abs(values[flip.high])) / near_total < options["min_flip_share"]:
+    flip = g.panel_flip(card["front"], spot)
+    modeled = card["front"].get("flip") is not None
+    if (flip and not modeled
+            and (abs(values[flip.low]) + abs(values[flip.high])) / near_total < options["min_flip_share"]):
         flip = None  # a sign change between two tiny strikes is noise, not a flip
     put = min(((k, v) for k, v in near if v < -g.ZERO), key=lambda item: item[1], default=None)
     call = max(((k, v) for k, v in near if v > g.ZERO), key=lambda item: item[1], default=None)
@@ -126,7 +128,7 @@ def read_picture(card, options):
                      default=None)
     strength = {k: abs(v) / near_total for k, v in near}
     if flip:
-        strength[flip_at] = (abs(values[flip.low]) + abs(values[flip.high])) / near_total
+        strength[flip_at] = (abs(values.get(flip.low, 0)) + abs(values.get(flip.high, 0))) / near_total
     return Picture(bias, lean, flip_at, strong(put), strong(call), support, resistance, ratio, strength)
 
 
