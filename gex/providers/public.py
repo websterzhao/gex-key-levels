@@ -9,7 +9,7 @@ trading day, so it changes overnight regardless of the data source.
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime, time as hour
+from datetime import UTC, datetime, time as hour, timedelta
 from threading import Lock
 from time import monotonic, sleep
 import os
@@ -26,13 +26,15 @@ from ..model import (
 BASE_URL = "https://api.public.com"
 SECRET_ENV = "PUBLIC_API_SECRET_KEY"
 ACCOUNT_ENV = "PUBLIC_API_ACCOUNT_ID"
+FRESH = timedelta(minutes=15)
+FALLBACK_SECONDS = 60
 OSI = re.compile(r"^(?P<root>[A-Z0-9.]+?)\s*(?P<date>\d{6})(?P<side>[CP])(?P<strike>\d{8})$")
 
 
 class PublicProvider(OptionChainProvider):
     """Real-time option chains via Public.com's official REST API."""
 
-    def __init__(self, options, analysis, session=None, cache_dir=None):
+    def __init__(self, options, analysis, session=None, cache_dir=None, fallback_quote=None):
         self.options = options
         self.analysis = analysis
         self.secret = (os.environ.get(SECRET_ENV) or options.get("secret_key") or "").strip()
@@ -51,6 +53,8 @@ class PublicProvider(OptionChainProvider):
         self.rate_limited_until = 0.0
         self._lock = Lock()
         self.marks = IndexMarks(market_session, cache_dir) if cache_dir else None
+        self.fallback_quote = fallback_quote or yahoo_quote
+        self.fallbacks = {}
 
     # -- transport -----------------------------------------------------------------------------
 
@@ -156,6 +160,7 @@ class PublicProvider(OptionChainProvider):
                 return mark.price, mark.at, f"quote.{mark.source}_{ticker.lower()}", (mark.price / mark.cash - 1) * 100
         payload = self._call("POST", f"/userapigateway/marketdata/{self._account()}/quotes",
                              {"instruments": [self._instrument(ticker)]})
+        found = None
         for row in payload.get("quotes") or ():
             if (row.get("instrument") or {}).get("symbol") != ticker or row.get("outcome") not in (None, "SUCCESS"):
                 continue
@@ -167,8 +172,29 @@ class PublicProvider(OptionChainProvider):
                 # Outside regular hours the midpoint tracks the extended session better than a stale last.
                 price, stamp = (bid + ask) / 2, quote_time(row.get("bidTimestamp")) or stamp
             if price and price > 0:
-                return price, stamp, "quote.public", None
+                found = price, stamp, "quote.public", None
+                break
+        if found and not stale(found[1], now):
+            return found
+        # Public sometimes serves a quote frozen hours earlier (seen after the close: a 4 AM
+        # premarket bid/ask at 8 PM). Its price would misplace every level, so use a fresher one.
+        backup = self._fallback(ticker, now)
+        if backup and (not found or not found[1] or (backup[1] and backup[1] > found[1])):
+            return backup[0], backup[1], "quote.public_stale_yahoo", None
+        if found:
+            return found[0], found[1], "quote.public_stale", None
         raise ProviderError("error.public_price")
+
+    def _fallback(self, ticker, now):
+        cached = self.fallbacks.get(ticker)
+        if cached and monotonic() - cached[0] < FALLBACK_SECONDS:
+            return cached[1]
+        try:
+            quote = self.fallback_quote(ticker, now)
+        except Exception:  # the backup source is best effort; the Public quote is still shown
+            quote = None
+        self.fallbacks[ticker] = monotonic(), quote
+        return quote
 
     def _chain(self, ticker, expiry):
         return self._call("POST", f"/userapigateway/marketdata/{self._account()}/option-chain",
@@ -229,7 +255,7 @@ class PublicProvider(OptionChainProvider):
                     if gamma is None and strike and sigma:
                         gamma = black_scholes_gamma(spot, strike, sigma, years,
                                                    self.analysis["risk_free_rate"], self.analysis["dividend_yield"])
-                    parsed = contract(expiry, strike, side, gamma, row.get("openInterest"), 100)
+                    parsed = contract(expiry, strike, side, gamma, row.get("openInterest"), 100, sigma)
                     if parsed:
                         result.contracts.append(parsed)
         if not result.contracts:
@@ -237,3 +263,43 @@ class PublicProvider(OptionChainProvider):
         result.loaded = tuple(loaded)
         result.warnings = tuple(warnings)
         return result
+
+
+def last_close(now):
+    """The most recent regular-session close at or before ``now``."""
+    day = now.astimezone(NY).date()
+    for back in range(10):
+        hours = market_session(day - timedelta(days=back))
+        if hours and hours[1] <= now:
+            return hours[1]
+    return None
+
+
+def stale(stamp, now):
+    """A quote is stale when it is over 15 minutes old and older than the last regular close.
+
+    In the session that means anything 15 minutes behind. Overnight and on weekends, any quote
+    from after the last close (the extended session) still counts as current.
+    """
+    if stamp is None:
+        return True
+    if now - stamp <= FRESH:
+        return False
+    hours = market_session(now.astimezone(NY).date())
+    if hours and hours[0] <= now <= hours[1]:
+        return True
+    close = last_close(now)
+    return close is None or stamp < close
+
+
+def yahoo_quote(ticker, now):
+    """Yahoo's newest price for ``ticker`` (regular, premarket or after hours), or None."""
+    import yfinance as yf
+    info = yf.Ticker(ticker).info
+    best = None
+    for price_key, time_key in (("regularMarketPrice", "regularMarketTime"), ("preMarketPrice", "preMarketTime"),
+                                ("postMarketPrice", "postMarketTime")):
+        price, stamp = number(info.get(price_key)), quote_time(info.get(time_key))
+        if price and price > 0 and stamp and (best is None or stamp > best[1]):
+            best = price, stamp
+    return best

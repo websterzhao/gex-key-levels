@@ -23,7 +23,7 @@
 | 标记 | 含义 |
 | --- | --- |
 | 蓝色虚线 | 当前现价或已标注的盘外估算价 |
-| 琥珀色点线 | 最近的负转正 Gamma Flip 估算 |
+| 琥珀色点线 | Gamma Flip：零 Gamma 价位（假设价格移动并按各合约隐含波动率重算后，总 Gamma 由负转正的价格） |
 | 绿柱 / 红柱 | 该行权价的正 / 负净 Gamma 敞口估算 |
 | 左图 / 右图 | 0DTE 或最近可用到期日 / 已加载到期日汇总 |
 
@@ -37,7 +37,11 @@ Public.com 模式默认每 60 秒刷新一次（`public.refresh_seconds`），�
 
 ## 自选股 GEX 提醒
 
-每次刷新完成后，监控会检查全部自选股，不为监控单独请求接口。先用全部已加载到期日的净 Gamma 定方向：附近以正 Gamma（看涨）为主则偏多，以负 Gamma 为主则偏空；同时参考最近到期日的看跌/看涨未平仓量比（`put_call_up` 以下偏多，`put_call_down` 以上偏空）。两者一致或其一中性时取该方向，方向相反时保持安静。每次刷新会为最多两只自选股补充全部到期日数据，使每只标的约每 10 分钟更新一次方向。再用最近到期日（左图）找触发：重新站上或跌破 Gamma Flip、突破附近最大的正 Gamma 行权价，或在负 Gamma 区跌破最大的负 Gamma 行权价。只有与方向一致的触发才提醒，例如偏多时只提醒买入看涨的时机。价格需越过关键位 `buffer_pct` 才算穿越；两侧 Gamma 太小的 Flip 会被忽略；首次看到某只标的时只记录位置；同一标的同一规则在冷却期内只提醒一次。提醒以屏幕右下角弹窗和提示音显示，顶部「提醒」按钮可查看记录，记录同时写入数据目录的 `alerts.log`。阈值在配置文件的 `alerts` 中调整：`bias_threshold`、`put_call_up`、`put_call_down`、`min_flip_share`、`min_wall_share`、`buffer_pct`、`cooldown_minutes`、`total_refresh_minutes`、`counter_bias`（是否也提醒逆势触发）、`popup`、`sound` 和 `enabled`。提醒只是基于期权持仓的估算，不构成交易建议。
+每次刷新完成后，监控会检查全部自选股，不为监控单独请求接口。先用全部已加载到期日的净 Gamma 定方向：附近以正 Gamma（看涨）为主则偏多，以负 Gamma 为主则偏空；同时参考最近到期日的看跌/看涨未平仓量比（`put_call_up` 以下偏多，`put_call_down` 以上偏空）。两者一致或其一中性时取该方向，方向相反时保持安静。每次刷新会为最多两只自选股补充全部到期日数据，使每只标的约每 10 分钟更新一次方向。再用最近到期日（左图）找回调触发：偏多时，支撑位为价格下方最大的正 Gamma 行权价或 Flip，价格回落到距支撑 `touch_pct` 以内并从低点反弹 `bounce_pct` 时提醒买入看涨；偏空时，阻力位为价格上方最大的负 Gamma 行权价或 Flip，价格反弹至阻力并回落 `bounce_pct` 时提醒买入看跌。价格穿越该位超过 `buffer_pct` 则放弃该机会。旧的突破触发（`flip_up`、`flip_down`、`call_break`、`put_break`）可在 `triggers` 中重新开启。价格需越过关键位 `buffer_pct` 并连续保持 `confirm_refreshes` 次刷新才算穿越；两侧 Gamma 太小的 Flip 会被忽略；首次看到某只标的时只记录位置；同一标的同一规则在冷却期内只提醒一次，同一价位每天只提醒一次，收盘前 `quiet_last_minutes` 分钟内不再发出新提醒。为了只提醒最好的机会，每个触发都会按方向强度、看跌/看涨比、关键位占附近 Gamma 的比例、SPY/QQQ 近半小时走势和入场距离打 0–100 分，只有不低于 `min_score` 的才提醒，全部自选股每天最多 `max_alerts_per_day` 条。所有打分的触发（无论是否发出）都会写入 `alert-candidates.log`，便于调整门槛。提醒以屏幕右下角弹窗和提示音显示，顶部「提醒」按钮可查看记录，记录同时写入数据目录的 `alerts.log`。阈值在配置文件的 `alerts` 中调整：`bias_threshold`、`put_call_up`、`put_call_down`、`min_flip_share`、`min_wall_share`、`buffer_pct`、`cooldown_minutes`、`total_refresh_minutes`、`counter_bias`（是否也提醒逆势触发）、`popup`、`sound` 和 `enabled`。提醒只是基于期权持仓的估算，不构成交易建议。
+
+### 期权链快照（用于回放）
+
+使用 Public.com 等实时数据源时，每次刷新都会把每只标的的期权链（价格、各行权价 Gamma 与未平仓量）在交易时段（美东 9:30–16:00）压缩保存到数据目录的 `snapshots/日期/代码.jsonl.gz`，保留 `snapshots.keep_days` 天（默认 14 天），以便之后用真实的盘中数据回放并调整提醒算法。实时接口无法查询历史期权链，所以只能从开启当天起积累。设置 `snapshots.enabled` 为 `false` 可关闭。运行 `python -m gex.replay`（或指定日期，如 `python -m gex.replay 2026-12-14`）即可用保存的数据回放提醒，`--set min_score=70` 可临时调整参数，结果会列出每个候选触发及其 30/60 分钟后的涨跌。
 
 ## 数据口径
 
@@ -80,7 +84,7 @@ Python 3.11 or later with Tcl/Tk is required. On Windows, double-click `start.ba
 | Visual | Meaning |
 | --- | --- |
 | Blue dashed line | Reference price, including the labeled off-hours estimate |
-| Amber dotted line | Nearest estimated negative-to-positive Gamma Flip |
+| Amber dotted line | Gamma Flip: the zero-gamma level, the price at which total gamma turns from negative to positive when every contract is re-priced from its IV |
 | Green / red bars | Positive / negative net gamma estimate per strike |
 | Left / right panel | 0DTE or nearest available expiry / aggregate of loaded expiries |
 
@@ -94,7 +98,11 @@ In Public.com mode the dashboard refreshes every 60 seconds by default (`public.
 
 ### Watchlist GEX alerts
 
-After every refresh, a monitor checks every watchlist symbol without any requests of its own. First it sets a bias from net gamma across all loaded expiries: mostly positive (call) gamma near the price means an up bias, mostly negative means down. It also reads the nearest expiry's put/call open interest ratio (at or below `put_call_up` leans up, at or above `put_call_down` leans down). When the two agree, or one is neutral, that direction is the bias; when they point opposite ways the monitor stays quiet. Each refresh also reloads all expiries for up to two other symbols, so every symbol's bias is about 10 minutes fresh. Then it looks for a trigger in the nearest expiry (the left chart): price reclaiming or losing the gamma flip, breaking above the biggest nearby positive-gamma strike, or, in negative gamma, breaking below the biggest negative-gamma strike. Only triggers in the bias direction alert; with an up bias, for example, it alerts only buy-call setups. A cross counts once price is `buffer_pct` past the level, flips between two tiny strikes are ignored, the first look at a symbol only records where price is, and each symbol and rule alerts at most once per cooldown. Alerts show as a pop-up in the bottom-right corner with a sound; the **Alerts** button lists them, and they are also appended to `alerts.log` in the data folder. Tune the `alerts` group in the config: `bias_threshold`, `put_call_up`, `put_call_down`, `min_flip_share`, `min_wall_share`, `buffer_pct`, `cooldown_minutes`, `total_refresh_minutes`, `counter_bias` (also alert against the bias), `popup`, `sound` and `enabled`. Alerts are estimates from options positioning, not trading advice.
+After every refresh, a monitor checks every watchlist symbol without any requests of its own. First it sets a bias from net gamma across all loaded expiries: mostly positive (call) gamma near the price means an up bias, mostly negative means down. It also reads the nearest expiry's put/call open interest ratio (at or below `put_call_up` leans up, at or above `put_call_down` leans down). When the two agree, or one is neutral, that direction is the bias; when they point opposite ways the monitor stays quiet. Each refresh also reloads all expiries for up to two other symbols, so every symbol's bias is about 10 minutes fresh. Then it looks for a pullback trigger in the nearest expiry (the left chart). With an up bias, support is the biggest positive-gamma strike or the flip below price: when price dips to within `touch_pct` of it and bounces `bounce_pct` off its low, it alerts a buy-call setup. With a down bias, resistance is the biggest negative-gamma strike or the flip above price: when price rallies into it and turns down by `bounce_pct`, it alerts a buy-put setup. If price breaks through the level by `buffer_pct`, the setup is dropped. The older breakout triggers (`flip_up`, `flip_down`, `call_break`, `put_break`) can be turned back on in `triggers`. A cross counts once price is `buffer_pct` past the level and has held there for `confirm_refreshes` refreshes in a row (for breakout triggers). Flips between two tiny strikes are ignored, the first looks at a symbol only record where price is, each symbol and rule alerts at most once per cooldown, each level alerts at most once a day, and nothing new alerts in the last `quiet_last_minutes` of the session. To stay picky, every setup gets a 0–100 score from the bias strength, the put/call ratio, the level's share of nearby gamma, the SPY/QQQ move over the last half hour and how close price still is to the level. Only setups at or above `min_score` alert, at most `max_alerts_per_day` across the whole watchlist. Every scored setup, sent or not, is written to `alert-candidates.log` so the threshold can be tuned. Alerts show as a pop-up in the bottom-right corner with a sound; the **Alerts** button lists them, and they are also appended to `alerts.log` in the data folder. Tune the `alerts` group in the config: `bias_threshold`, `put_call_up`, `put_call_down`, `min_flip_share`, `min_wall_share`, `buffer_pct`, `cooldown_minutes`, `total_refresh_minutes`, `counter_bias` (also alert against the bias), `popup`, `sound` and `enabled`. Alerts are estimates from options positioning, not trading advice.
+
+### Option chain snapshots (for replays)
+
+With a live source such as Public.com, every refresh from 9:30 AM to 4:00 PM New York time saves each symbol's chain (price, gamma and open interest per strike) compressed to `snapshots/DATE/SYMBOL.jsonl.gz` in the data folder, kept for `snapshots.keep_days` days (14 by default). Live APIs can't return past chains, so this builds the intraday history needed to replay a day and tune the alerts. Set `snapshots.enabled` to `false` to turn it off. Run `python -m gex.replay` (or give dates, such as `python -m gex.replay 2026-12-14`) to replay the saved days through the alert monitor; `--set min_score=70` tries other settings, and every candidate setup is listed with its move 30 and 60 minutes later.
 
 ### Data and methodology
 

@@ -62,7 +62,7 @@
   "state.positive": "正 Gamma（偏稳）",
   "state.negative": "负 Gamma（放大波动）",
   "state.neutral": "中性 Gamma",
-  "hint.flip": "Gamma Flip 是最靠近现价的负转正区间，在相邻行权价之间估算。",
+  "hint.flip": "Gamma Flip 即零 Gamma 价位：用每张合约的隐含波动率重算，做市商总 Gamma 由负转正的价格。缺少隐含波动率时改用相邻行权价的正负转换估算。",
   "hint.positive": "做市商若净多 Gamma，通常上涨时卖出、下跌时买入对冲，可能缓和波动。这里显示的是估算集中位。",
   "hint.negative": "做市商若净空 Gamma，通常上涨时买入、下跌时卖出对冲，可能放大波动。实际净仓位需独立数据确认。",
   "chart.near": "近端期权链",
@@ -199,6 +199,9 @@
   "update.rollback": "更新未完成，备份保留在 {folder}。",
   "provider.public": "Public.com（实时）",
   "quote.public": "Public.com 实时报价",
+  "quote.public_stale_yahoo": "Public 报价未更新，暂用 Yahoo 价格",
+  "quote.public_stale": "Public.com 报价（未更新）",
+  "quote.latest": "最新价",
   "chart.model_public": "Public.com 实时期权链 · 本地 Black–Scholes 估算",
   "error.public_key": "Public.com 需要 API 密钥。请设置 PUBLIC_API_SECRET_KEY 或配置中的 public.secret_key。",
   "error.public_auth": "Public.com 拒绝了该 API 密钥。请检查密钥及其行情权限。",
@@ -224,5 +227,7 @@
   "alert.call_break": "突破附近最大的正 Gamma 行权价 {level}。上方压力被突破后，涨势可能延续。",
   "alert.bias_up": "偏多：Gamma 或未平仓量以看涨为主。",
   "alert.bias_down": "偏空：Gamma 或未平仓量以看跌为主。",
-  "alert.bias_neutral": "方向不明。"
+  "alert.bias_neutral": "方向不明。",
+  "alert.dip_buy": "回落至支撑位 {level}（大额正 Gamma 或 Flip）后反弹，可考虑买入看涨。",
+  "alert.rip_sell": "反弹至阻力位 {level}（大额负 Gamma 或 Flip）后回落，可考虑买入看跌。"
 }

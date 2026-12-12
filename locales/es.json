@@ -62,7 +62,7 @@
   "state.positive": "Gamma positiva (menor volatilidad)",
   "state.negative": "Gamma negativa (mayor volatilidad)",
   "state.neutral": "Gamma neutral",
-  "hint.flip": "Cruce de gamma negativa a positiva más cercano al precio, interpolado entre precios de ejercicio.",
+  "hint.flip": "Nivel de gamma cero: el precio en el que la gamma total de los dealers pasaría de negativa a positiva, recalculada con la IV de cada contrato. Sin IV, se usa el cambio de signo entre strikes.",
   "hint.positive": "Un creador de mercado largo de gamma suele vender en las subidas y comprar en las caídas para cubrirse. Esto puede moderar la volatilidad. Las barras son estimaciones.",
   "hint.negative": "Un creador de mercado corto de gamma suele comprar en las subidas y vender en las caídas para cubrirse. Esto puede amplificar los movimientos. La posición real requiere otros datos.",
   "chart.near": "Cadena de corto plazo",
@@ -199,6 +199,9 @@
   "update.rollback": "La actualización no se completó. La copia de seguridad está en {folder}.",
   "provider.public": "Public.com (tiempo real)",
   "quote.public": "Cotización en tiempo real de Public.com",
+  "quote.public_stale_yahoo": "precio de Yahoo mientras la cotización de Public no se actualiza",
+  "quote.public_stale": "Cotización de Public.com (sin actualizar)",
+  "quote.latest": "Último precio",
   "chart.model_public": "Cadena en tiempo real de Public.com · Estimaciones locales Black–Scholes",
   "error.public_key": "Public.com necesita una clave secreta de API. Define PUBLIC_API_SECRET_KEY o public.secret_key en la configuración.",
   "error.public_auth": "Public.com rechazó la clave de API. Revisa la clave y su permiso de datos de mercado.",
@@ -224,5 +227,7 @@
   "alert.call_break": "Superó {level}, el mayor strike de gamma positiva cercano. Sin ese techo, la subida puede extenderse.",
   "alert.bias_up": "Sesgo alcista: predominan las calls en gamma o interés abierto.",
   "alert.bias_down": "Sesgo bajista: predominan las puts en gamma o interés abierto.",
-  "alert.bias_neutral": "Sin sesgo claro."
+  "alert.bias_neutral": "Sin sesgo claro.",
+  "alert.dip_buy": "Bajó al soporte {level} (gamma positiva grande o el flip) y rebotó. Oportunidad de comprar calls.",
+  "alert.rip_sell": "Subió a la resistencia {level} (gamma negativa grande o el flip) y giró a la baja. Oportunidad de comprar puts."
 }

@@ -83,14 +83,15 @@ class OptionContract:
     gamma: float
     open_interest: int
     multiplier: float = 100
+    sigma: float | None = None  # implied volatility, kept so gamma can be recomputed at other prices
 
 
-def contract(expiry, strike, side, gamma, oi, multiplier=100):
-    strike, gamma, oi, multiplier = (number(val) for val in (strike, gamma, oi, multiplier))
+def contract(expiry, strike, side, gamma, oi, multiplier=100, sigma=None):
+    strike, gamma, oi, multiplier, sigma = (number(val) for val in (strike, gamma, oi, multiplier, sigma))
     if (side not in {"C", "P"} or strike is None or strike <= 0 or gamma is None or gamma < 0
             or oi is None or oi < 0 or not oi.is_integer() or multiplier is None or multiplier <= 0):
         return None
-    return OptionContract(expiry, strike, side, gamma, int(oi), multiplier)
+    return OptionContract(expiry, strike, side, gamma, int(oi), multiplier, sigma if sigma and sigma > 0 else None)
 
 
 @dataclass
@@ -170,7 +171,54 @@ def flip_nearby(levels, spot):
     return min(crossings, key=lambda crossing: abs(crossing.estimate - spot), default=None)
 
 
-def scope(snapshot, title_key, expiry=None):
+def zero_gamma(snapshot, expiry=None, rate=0.0, yield_rate=0.0, reach=.15, steps=241):
+    """The zero-gamma level: the price at which total dealer gamma would change sign.
+
+    Total GEX is recomputed at hypothetical prices across spot +/- ``reach``, re-pricing every
+    contract's Black-Scholes gamma from its own implied volatility, and the negative-to-positive
+    crossing nearest the current price is returned (linearly interpolated). None when too few
+    contracts carry an IV or total gamma never crosses zero in the range.
+    """
+    import numpy as np
+    rows = [row for row in snapshot.contracts if expiry is None or row.expiry == expiry]
+    priced = [row for row in rows if row.sigma]
+    if not priced or len(priced) < .8 * len(rows):
+        return None
+    years = np.array([(expiry_close(row.expiry) - snapshot.captured).total_seconds() / YEAR_SECONDS
+                      for row in priced])
+    keep = years > 0
+    if not keep.any():
+        return None
+    strike = np.array([row.strike for row in priced])[keep]
+    sigma = np.array([row.sigma for row in priced])[keep]
+    weight = np.array([(1 if row.side == "C" else -1) * row.open_interest * row.multiplier for row in priced])[keep]
+    years = years[keep]
+    prices = snapshot.spot * np.linspace(1 - reach, 1 + reach, steps)
+    s = prices[:, None]
+    scale = sigma * np.sqrt(years)
+    d1 = (np.log(s / strike) + (rate - yield_rate + sigma**2 / 2) * years) / scale
+    gamma = np.exp(-yield_rate * years) * np.exp(-.5 * d1**2) / (math.sqrt(2 * math.pi) * s * scale)
+    total = (gamma * weight).sum(axis=1) * prices**2 * .01 / 1e6
+    crossings = []
+    for i in range(steps - 1):
+        if total[i] < 0 <= total[i + 1]:
+            cut = prices[i] - total[i] * (prices[i + 1] - prices[i]) / (total[i + 1] - total[i])
+            crossings.append(float(cut))
+    return min(crossings, key=lambda price: abs(price - snapshot.spot), default=None)
+
+
+def panel_flip(panel, spot):
+    """The flip of a chart panel: its zero-gamma level when one was computed, else the per-strike sign change."""
+    levels = dict(panel["levels"])
+    if panel.get("flip") is None:
+        return flip_nearby(levels, spot)
+    estimate = panel["flip"]
+    below = max((k for k in levels if k <= estimate), default=estimate)
+    above = min((k for k in levels if k >= estimate), default=estimate)
+    return Flip(below, above, estimate)
+
+
+def scope(snapshot, title_key, expiry=None, analysis=None):
     values = defaultdict(list)
     count = 0
     spot_factor = snapshot.spot ** 2 * .01 / 1e6
@@ -181,4 +229,6 @@ def scope(snapshot, title_key, expiry=None):
             count += 1
     return {"title_key": title_key, "expiry": expiry, "levels": [(k, math.fsum(values[k])) for k in sorted(values)],
             "valid": count, "expected": snapshot.expected[expiry] if expiry else sum(snapshot.expected.values()),
-            "put_call": put_call_activity(snapshot, expiry)}
+            "put_call": put_call_activity(snapshot, expiry),
+            "flip": zero_gamma(snapshot, expiry, (analysis or {}).get("risk_free_rate", 0.0),
+                               (analysis or {}).get("dividend_yield", 0.0))}

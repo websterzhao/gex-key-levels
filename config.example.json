@@ -47,6 +47,10 @@
     "timeout_seconds": 5,
     "refresh_minutes": 12
   },
+  "snapshots": {
+    "enabled": true,
+    "keep_days": 14
+  },
   "alerts": {
     "enabled": true,
     "popup": true,
@@ -60,6 +64,15 @@
     "counter_bias": false,
     "total_refresh_minutes": 10,
     "cooldown_minutes": 30,
+    "confirm_refreshes": 2,
+    "touch_pct": 0.2,
+    "bounce_pct": 0.3,
+    "triggers": ["dip_buy", "rip_sell"],
+    "min_score": 80,
+    "max_alerts_per_day": 2,
+    "market_symbols": ["SPY", "QQQ"],
+    "market_minutes": 30,
+    "quiet_last_minutes": 30,
     "popup_seconds": 20
   }
 }

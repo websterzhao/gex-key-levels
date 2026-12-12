@@ -24,10 +24,10 @@ def board_data(snapshot, analysis, full=False, previous=None):
                  "put_call": {"oi": None, "volume": None}}
     else:
         title = "chart.0dte" if expiry == day else "chart.nearest"
-        front = g.scope(snapshot, title, expiry)
+        front = g.scope(snapshot, title, expiry, analysis)
     if full:
         label = "chart.all" if snapshot.loaded == snapshot.expirations else "chart.loaded"
-        whole = g.scope(snapshot, label) | {"captured": snapshot.captured.isoformat(),
+        whole = g.scope(snapshot, label, analysis=analysis) | {"captured": snapshot.captured.isoformat(),
                                           "loaded": len(snapshot.loaded), "total": len(snapshot.expirations)}
     else:
         same_provider = previous and previous["provider"] == snapshot.provider
@@ -81,7 +81,7 @@ def scope_title(scope, translate):
 def read_view(card, colors=DARK):
     spot, front = card["spot"], card["front"]
     levels = dict(front["levels"])
-    flip = g.flip_nearby(levels, spot)
+    flip = g.panel_flip(front, spot)
     if flip:
         side = flip_side(spot, flip)
         direction = {"above": 1, "below": -1, "at": 0}[side]
@@ -105,11 +105,17 @@ def flip_side(spot, flip):
     return "above" if spot > flip.estimate else "below"
 
 
+def quote_noun(card, t):
+    """How a sentence names the price. A fallback price is just the latest price, so the summary
+    keeps talking about the selected source; the header still says where the price came from."""
+    return t("quote.latest") if card["kind"].startswith("quote.public_stale") else t(card["kind"])
+
+
 def trader_summary(card, mode="overview", translate=None):
     t = translate or Translator()
     spot = card["spot"]
     flip, state, _, positive, negative = read_view(card)
-    fields = {"quote": t(card["kind"]), "price": display_price(spot), "state": t(state)}
+    fields = {"quote": quote_noun(card, t), "price": display_price(spot), "state": t(state)}
     if flip:
         first = t(f"summary.{flip_side(spot, flip)}", flip=display_price(flip.estimate), **fields)
     else:
@@ -146,7 +152,7 @@ def clipboard_report(card, mode="overview", translate=None, *, crowding=None):
         flip_text = f"{display_price(flip.estimate)} · {t('level.distance', distance=f'{distance:+.2f}%')}"
     lines = [
         t("copy.header", symbol=card["symbol"], expiry=scope_title(card["front"], t),
-          quote=t(card["kind"]), price=display_price(card["spot"]), source=t(card["source"])),
+          quote=quote_noun(card, t), price=display_price(card["spot"]), source=t(card["source"])),
         f"Flip {flip_text} · {t(state)}",
         f"{t('level.positive')}  " + (" / ".join(map(level_text, positive)) or t("copy.none")),
     ]
@@ -181,6 +187,11 @@ def axis_bounds(card):
         for strike, _ in (*up, *down):
             padding = spot * .003
             low, high = min(low, strike - padding), max(high, strike + padding)
+        flip = g.panel_flip(panel, spot)
+        if flip and abs(flip.estimate / spot - 1) <= .15:
+            # The flip can sit outside the usual window; stretch the axis so its line still shows.
+            padding = spot * .006
+            low, high = min(low, flip.estimate - padding), max(high, flip.estimate + padding)
     return low, high
 
 
@@ -247,7 +258,7 @@ def dashboard_chart(card, colors=DARK, dpi=145, size=None):
             vmin, vmax = min(0, *vals), max(0, *vals)
             width = vmax - vmin or 1
             ax.set_xlim(vmin - width * .60, vmax + width * .60)
-        flip = g.flip_nearby(dict(panel["levels"]), spot)
+        flip = g.panel_flip(panel, spot)
         reference_lines = [spot]
         if flip and low <= flip.estimate <= high:
             reference_lines.append(flip.estimate)
